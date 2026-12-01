@@ -290,8 +290,8 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
   </div>
 </dialog>
 
-<script src="config.js?v=6"></script>
-<script src="common.js?v=6"></script>
+<script src="config.js?v=7"></script>
+<script src="common.js?v=7"></script>
 <script>
 const {Store,esc,hhmm,today,fresh,DEF_SET,ls,ss,api,auth,setAuth,buildText,speak,voices}=PQ;
 const $=s=>document.querySelector(s);
@@ -381,8 +381,15 @@ function doCall(s,q,c,t){
   s.serving[c]={q,t,n:1,u:whoName()};pushCall(s,q,c,t);return true}
 
 /* ---------- actions ---------- */
+/* ลืมเปลี่ยนภาษา (คีย์บอร์ดไทย): แถวตัวเลข ๅ/-ภถุึคตจ = 1234567890 และเลขไทย ๐–๙ → แปลงเป็นเลขอารบิก */
+const TH_ROW={'ๅ':'1','/':'2','-':'3','ภ':'4','ถ':'5','ุ':'6','ึ':'7','ค':'8','ต':'9','จ':'0'};
+function fixThai(t){t=t.replace(/[๐-๙]/g,d=>String(d.charCodeAt(0)-0x0E50));
+  return t.split(/(\s+|,)/).map(w=>/[ๅภถุึคตจ\/]/.test(w)&&/^[ๅ\/\-ภถุึคตจ0-9]+$/.test(w)?w.replace(/[ๅ\/\-ภถุึคตจ]/g,ch=>TH_ROW[ch]):w).join('')}
 function addQueues(text){
-  const items=text.split(/[\s,]+/).map(normQ).filter(Boolean);if(!items.length)return;
+  if(!text.trim())return;
+  const fixed=fixThai(text),items=fixed.split(/[\s,]+/).map(normQ).filter(Boolean);
+  if(!items.length)return toast('ไม่พบเลขคิว — ตรวจสอบภาษาแป้นพิมพ์',true);
+  if(fixed!==text)setTimeout(()=>toast('⌨️ แป้นพิมพ์เป็นภาษาไทย — แปลงเป็นเลข '+items.join(' ')+' ให้แล้ว'),2700);
   const added=[],skip=[];
   items.forEach(q=>{const w=where(S(),q);if(w||added.includes(q))skip.push(q+' ('+(w||'ซ้ำ')+')');else added.push(q)});
   if(added.length){const t=Date.now();Store.mutate(s=>added.forEach(q=>{if(!where(s,q))s.waiting.push({q,t})}))}
@@ -469,7 +476,7 @@ document.addEventListener('keydown',e=>{if(e.altKey&&/^[1-9]$/.test(e.key)&&visC
 $('#mySel').onchange=e=>{ls(MYKEY,e.target.value);render();toast(+e.target.value?'เครื่องนี้แสดงเฉพาะช่อง '+e.target.value:'เครื่องนี้แสดงทุกช่องที่เปิด')};
 $('#btnDisplay').onclick=()=>window.open('display.html','pharmq_display');
 $('#btnNewDay').onclick=()=>{if(confirm('ล้างคิวทั้งหมดเพื่อเริ่มวันใหม่?\n(การตั้งค่าจะยังคงอยู่)'))newDay()};
-function newDay(){Store.mutate(s=>{const n=fresh(s.seq);n.settings=s.settings;Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,n)});toast('เริ่มวันใหม่แล้ว')}
+function newDay(){Store.mutate(s=>{const n=fresh(s.seq);n.settings=Object.assign({},s.settings,{cstat:{}});   /* วันใหม่: ล้างสถานะ ด่วน/ผู้ป่วยใน ที่ค้างไว้ */Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,n)});toast('เริ่มวันใหม่แล้ว')}
 
 /* ---------- settings ---------- */
 const F=$('#setForm');
