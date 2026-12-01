@@ -45,6 +45,8 @@ main.grid{display:grid;grid-template-columns:minmax(330px,390px) 1fr;gap:18px;pa
 .mini.col{min-width:64px}
 .qi.more{justify-content:center;background:none;border:1px dashed var(--line);color:var(--muted);cursor:pointer;font:500 13px Prompt;padding:7px}
 .qi.more:hover{border-color:var(--pri);color:var(--pri)}
+#waitList .qi.more{background:none;border-color:var(--line)}
+.qlist:has(> .more:only-child){min-height:0}
 .badge{background:var(--pri-l);color:var(--pri-d);font-weight:600;font-size:13px;border-radius:999px;padding:2px 10px;min-width:28px;text-align:center}
 .badge.red{background:var(--red-l);color:var(--red)}.badge.green{background:var(--green-l);color:var(--green)}
 .qlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 340px);min-height:120px;overflow:auto}
@@ -427,11 +429,15 @@ function visCounters(){if(entryMode())return[];const open=PQ.openCounters(S().se
 const cbtns=q=>{let h='';for(const c of visCounters())h+=`<button class="mini call" data-act="call" data-q="${esc(q)}" data-c="${c}" title="เรียกที่ช่อง ${c}">ช่อง ${c}</button>`;return h};
 
 /* ย่อรายการ: แสดงแค่ 3 แถวแรก (จำไว้เฉพาะเครื่องนี้) */
+/* 3 ระดับ: 0 = แสดงทั้งหมด · 1 = ย่อ (3 แถวแรก) · 2 = ซ่อนทั้งหมด — กดปุ่มวนไปเรื่อย ๆ */
 const COLN=3;
-const isCol=k=>ls('pharmq_col_'+k)==='1';
-const lim=(k,a)=>isCol(k)?a.slice(0,COLN):a;
-const more=(k,n)=>isCol(k)&&n>COLN?`<li class="qi more" data-col="${k}">… อีก ${n-COLN} รายการ — กดเพื่อขยาย</li>`:'';
-document.addEventListener('click',e=>{const b=e.target.closest('[data-col]');if(!b)return;const k=b.dataset.col;ls('pharmq_col_'+k,isCol(k)?'0':'1');render()});
+const colLv=k=>+(ls('pharmq_col_'+k)||0)%3;
+const isCol=k=>colLv(k)>0;
+const lim=(k,a)=>colLv(k)===2?[]:colLv(k)===1?a.slice(0,COLN):a;
+const more=(k,n)=>{const L=colLv(k);if(L===2)return n?`<li class="qi more" data-col="${k}" data-open="1">👁 ซ่อนอยู่ ${n} รายการ — กดเพื่อแสดง</li>`:'';
+  return L===1&&n>COLN?`<li class="qi more" data-col="${k}" data-open="1">… อีก ${n-COLN} รายการ — กดเพื่อขยาย</li>`:''};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-col]');if(!b)return;const k=b.dataset.col;
+  ls('pharmq_col_'+k,b.dataset.open?'0':String((colLv(k)+1)%3));render()});
 
 function render(){
   const s=S(),st=s.settings,open=PQ.openCounters(st),cst=st.cstat||{};
@@ -466,7 +472,7 @@ function render(){
   $('#missList').innerHTML=s.missed.length?lim('m',s.missed.slice().reverse()).map(x=>`<li class="qi"><span class="qn">${esc(x.q)}</span><span class="meta">ช่อง ${x.c} · ${hhmm(x.t)}</span><div class="acts">${cbtns(x.q)}<button class="mini" data-act="backw" data-q="${esc(x.q)}" title="คืนเข้าคิวรอ (ลำดับแรก)">↩ รอ</button>${entryMode()?'':`<button class="mini x" data-act="delm" data-q="${esc(x.q)}" title="ลบ">✕</button>`}</div></li>`).join('')+more('m',s.missed.length):'<li class="empty">ไม่มี</li>';
 
   $('#doneList').innerHTML=s.done.length?lim('d',s.done.slice(-40).reverse()).map(x=>`<li class="qi"><span class="qn">${esc(x.q)}</span><span class="meta">ช่อง ${x.c} · ${hhmm(x.t)}</span><div class="acts">${entryMode()?'':`<button class="mini" data-act="undo" data-q="${esc(x.q)}" title="ยกเลิก คืนเข้าคิวรอ">↩ คืนคิว</button>`}</div></li>`).join('')+more('d',Math.min(40,s.done.length)):'<li class="empty">ยังไม่มี</li>';
-  document.querySelectorAll('.mini.col').forEach(b=>{b.textContent=isCol(b.dataset.col)?'ขยาย ▼':'ย่อ ▲'});
+  document.querySelectorAll('.mini.col').forEach(b=>{b.textContent=['ย่อ ▲','ซ่อน ✕','แสดง ▼'][colLv(b.dataset.col)]});
   conn();
 }
 function conn(){
