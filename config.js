@@ -5,6 +5,6 @@
  * วิธีสร้าง URL ดูใน README.md / ไฟล์ gas/Code.gs
  */
 window.PHARMQ_CONFIG = {
-  gasUrl: '',
+  gasUrl: 'https://script.google.com/macros/s/AKfycbxsbF-3q8kQp9I6CRGVAE5ug05QpgJUSaieh7TlLO8wYuEhYkbOdkSXEmkfVK8gnw6Y/exec',
   pollMs: 2000   // ความถี่ดึงข้อมูลในโหมดออนไลน์ (มิลลิวินาที)
 };
