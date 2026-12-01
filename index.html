@@ -42,10 +42,13 @@ main.grid{display:grid;grid-template-columns:minmax(330px,390px) 1fr;gap:18px;pa
 .card-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .card-h h2{font-size:16px;font-weight:600;margin:0}
 .card-h .hr{display:flex;align-items:center;gap:6px}
-.mini.col{min-width:64px}
+.seg{display:inline-flex;background:#f1f5f6;border-radius:9px;padding:2px;gap:2px}
+.seg button{font:500 12px Prompt;border:0;background:none;border-radius:7px;padding:4px 9px;cursor:pointer;color:var(--muted);white-space:nowrap}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:#fff;color:var(--pri-d);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .qi.more{justify-content:center;background:none;border:1px dashed var(--line);color:var(--muted);cursor:pointer;font:500 13px Prompt;padding:7px}
 .qi.more:hover{border-color:var(--pri);color:var(--pri)}
-#waitList .qi.more{background:none;border-color:var(--line)}
+#waitList .qi.more,#waitList .qi.more:first-child{background:none;border-color:var(--line)}
 .qlist:has(> .more:only-child){min-height:0}
 .badge{background:var(--pri-l);color:var(--pri-d);font-weight:600;font-size:13px;border-radius:999px;padding:2px 10px;min-width:28px;text-align:center}
 .badge.red{background:var(--red-l);color:var(--red)}.badge.green{background:var(--green-l);color:var(--green)}
@@ -203,7 +206,7 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
       <small>พิมพ์หลายคิวพร้อมกันได้ คั่นด้วยเว้นวรรค เช่น <b>15 10 22</b> · กด <kbd>Enter</kbd> เพื่อเพิ่ม · คิวขึ้นจอแสดงผลทันที</small>
     </div>
     <div class="card">
-      <div class="card-h"><h2>⏳ คิวที่รอรับยา</h2><span class="hr"><span class="badge" id="wCount">0</span><button class="mini col" data-col="w" title="ย่อ/ขยายรายการ (จำไว้เฉพาะเครื่องนี้)"></button></span></div>
+      <div class="card-h"><h2>⏳ คิวที่รอรับยา</h2><span class="hr"><span class="badge" id="wCount">0</span><span class="seg" data-seg="w"><button data-col="w" data-lv="0" title="แสดงทั้งหมด">ทั้งหมด</button><button data-col="w" data-lv="1" title="แสดง 3 คิวแรก">3 คิว</button><button data-col="w" data-lv="2" title="ซ่อนรายการ">ซ่อน</button></span></span></div>
       <ol id="waitList" class="qlist"></ol>
     </div>
   </section>
@@ -218,11 +221,11 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
     <div id="counters" class="counters"></div>
     <div class="two">
       <div class="card">
-        <div class="card-h"><h2>🚫 เรียกแล้วไม่มา</h2><span class="hr"><span class="badge red" id="mCount">0</span><button class="mini col" data-col="m" title="ย่อ/ขยายรายการ (จำไว้เฉพาะเครื่องนี้)"></button></span></div>
+        <div class="card-h"><h2>🚫 เรียกแล้วไม่มา</h2><span class="hr"><span class="badge red" id="mCount">0</span><span class="seg" data-seg="m"><button data-col="m" data-lv="0" title="แสดงทั้งหมด">ทั้งหมด</button><button data-col="m" data-lv="1" title="แสดง 3 คิวแรก">3 คิว</button><button data-col="m" data-lv="2" title="ซ่อนรายการ">ซ่อน</button></span></span></div>
         <ul id="missList" class="qlist"></ul>
       </div>
       <div class="card">
-        <div class="card-h"><h2>✅ รับยาแล้ว (ล่าสุด)</h2><span class="hr"><span class="badge green" id="dCount">0</span><button class="mini col" data-col="d" title="ย่อ/ขยายรายการ (จำไว้เฉพาะเครื่องนี้)"></button></span></div>
+        <div class="card-h"><h2>✅ รับยาแล้ว (ล่าสุด)</h2><span class="hr"><span class="badge green" id="dCount">0</span><span class="seg" data-seg="d"><button data-col="d" data-lv="0" title="แสดงทั้งหมด">ทั้งหมด</button><button data-col="d" data-lv="1" title="แสดง 3 คิวแรก">3 คิว</button><button data-col="d" data-lv="2" title="ซ่อนรายการ">ซ่อน</button></span></span></div>
         <ul id="doneList" class="qlist"></ul>
       </div>
     </div>
@@ -429,7 +432,7 @@ function visCounters(){if(entryMode())return[];const open=PQ.openCounters(S().se
 const cbtns=q=>{let h='';for(const c of visCounters())h+=`<button class="mini call" data-act="call" data-q="${esc(q)}" data-c="${c}" title="เรียกที่ช่อง ${c}">ช่อง ${c}</button>`;return h};
 
 /* ย่อรายการ: แสดงแค่ 3 แถวแรก (จำไว้เฉพาะเครื่องนี้) */
-/* 3 ระดับ: 0 = แสดงทั้งหมด · 1 = ย่อ (3 แถวแรก) · 2 = ซ่อนทั้งหมด — กดปุ่มวนไปเรื่อย ๆ */
+/* 3 ระดับ: 0 = แสดงทั้งหมด · 1 = 3 แถวแรก · 2 = ซ่อน (ปุ่มแยก 3 ปุ่ม) */
 const COLN=3;
 const colLv=k=>+(ls('pharmq_col_'+k)||0)%3;
 const isCol=k=>colLv(k)>0;
@@ -437,7 +440,7 @@ const lim=(k,a)=>colLv(k)===2?[]:colLv(k)===1?a.slice(0,COLN):a;
 const more=(k,n)=>{const L=colLv(k);if(L===2)return n?`<li class="qi more" data-col="${k}" data-open="1">👁 ซ่อนอยู่ ${n} รายการ — กดเพื่อแสดง</li>`:'';
   return L===1&&n>COLN?`<li class="qi more" data-col="${k}" data-open="1">… อีก ${n-COLN} รายการ — กดเพื่อขยาย</li>`:''};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-col]');if(!b)return;const k=b.dataset.col;
-  ls('pharmq_col_'+k,b.dataset.open?'0':String((colLv(k)+1)%3));render()});
+  ls('pharmq_col_'+k,b.dataset.lv||'0');render()});
 
 function render(){
   const s=S(),st=s.settings,open=PQ.openCounters(st),cst=st.cstat||{};
@@ -472,7 +475,7 @@ function render(){
   $('#missList').innerHTML=s.missed.length?lim('m',s.missed.slice().reverse()).map(x=>`<li class="qi"><span class="qn">${esc(x.q)}</span><span class="meta">ช่อง ${x.c} · ${hhmm(x.t)}</span><div class="acts">${cbtns(x.q)}<button class="mini" data-act="backw" data-q="${esc(x.q)}" title="คืนเข้าคิวรอ (ลำดับแรก)">↩ รอ</button>${entryMode()?'':`<button class="mini x" data-act="delm" data-q="${esc(x.q)}" title="ลบ">✕</button>`}</div></li>`).join('')+more('m',s.missed.length):'<li class="empty">ไม่มี</li>';
 
   $('#doneList').innerHTML=s.done.length?lim('d',s.done.slice(-40).reverse()).map(x=>`<li class="qi"><span class="qn">${esc(x.q)}</span><span class="meta">ช่อง ${x.c} · ${hhmm(x.t)}</span><div class="acts">${entryMode()?'':`<button class="mini" data-act="undo" data-q="${esc(x.q)}" title="ยกเลิก คืนเข้าคิวรอ">↩ คืนคิว</button>`}</div></li>`).join('')+more('d',Math.min(40,s.done.length)):'<li class="empty">ยังไม่มี</li>';
-  document.querySelectorAll('.mini.col').forEach(b=>{b.textContent=['ย่อ ▲','ซ่อน ✕','แสดง ▼'][colLv(b.dataset.col)]});
+  document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',+b.dataset.lv===colLv(b.dataset.col)));
   conn();
 }
 function conn(){
