@@ -106,24 +106,30 @@
         if (this.role === 'display') { ls(PING, Date.now()); setInterval(() => ls(PING, Date.now()), 3000); }
         this.emit(); return;
       }
-      await this.poll();
+      await this.poll(); this.emit();
       const loop = async () => { await this.poll(); setTimeout(loop, this.role === 'display' ? Math.max(1000, CFG.pollMs * 0.75) : CFG.pollMs); };
       setTimeout(loop, CFG.pollMs);
     },
 
     async poll() {
       if (this.busy) return;
+      if (this.pending.length) { await this.flush(); return; }   // ส่งค้างจากเน็ตหลุด → ส่งซ้ำ
       try {
         const r = await fetch(CFG.gasUrl + '?action=get&v=' + this.v + '&role=' + this.role + '&_=' + Date.now()).then(x => x.json());
         if (this.busy) return;
         this.online = true; this.lastOk = Date.now(); this.ping = +r.ping || 0;
         if (r.state !== undefined && (r.v !== this.v || !this.inited)) {
-          this.serverS = normalize(r.state); this.v = r.v; this.recompute();
-        } else this.emit();
+          this.serverS = normalize(r.state); this.v = r.v; this.inited = true; this.recompute();
+        }
         this.inited = true;
-      } catch (e) { this.online = false; this.emit(); }
+      } catch (e) { this.online = false; }
     },
-    recompute() { const s = clone(this.serverS); this.pending.forEach(f => f(s)); this.S = normalize(s); this.emit(); },
+    /* emit เฉพาะเมื่อข้อมูลเปลี่ยนจริง — กันหน้าจอ re-render ทุก 2 วิ (ทำให้คลิกปุ่มหลุด) */
+    recompute() {
+      const s = clone(this.serverS); this.pending.forEach(f => f(s));
+      const n = normalize(s), js = JSON.stringify(n);
+      if (js !== this._js) { this._js = js; this.S = n; this.emit(); }
+    },
 
     /* fn(state) เปลี่ยนข้อมูลในสถานะ — ต้องไม่มีผลข้างเคียงอื่น */
     mutate(fn) {
@@ -131,7 +137,7 @@
         const s = normalize(JSON.parse(ls(KEY) || 'null')); fn(s); this.S = normalize(s);
         ls(KEY, JSON.stringify(this.S)); bc && bc.postMessage('u'); this.emit(); return Promise.resolve(true);
       }
-      this.pending.push(fn); fn(this.S); this.S = normalize(this.S); this.emit();
+      this.pending.push(fn); fn(this.S); this.S = normalize(this.S); this._js = JSON.stringify(this.S); this.emit();
       return this.flush();
     },
     async flush() {
@@ -148,7 +154,7 @@
             const r = await fetch(CFG.gasUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'set', base: this.v, key: ss(AUTH) || '', state: st }) }).then(x => x.json());
             this.online = true; this.lastOk = Date.now();
             if (r.ok) { this.serverS = st; this.v = r.v; this.pending.splice(0, fns.length); }
-            else if (r.conflict) { if (r.v >= 0 && r.state) { this.serverS = normalize(r.state); this.v = r.v; } else await new Promise(z => setTimeout(z, 1000)); }
+            else if (r.conflict) { if (r.v >= 0) { this.serverS = normalize(r.state); this.v = r.v; } else await new Promise(z => setTimeout(z, 800)); }
             else { this.pending = []; this.serverS = r.state ? normalize(r.state) : this.serverS; PQ.onError && PQ.onError(r.error || 'บันทึกไม่สำเร็จ'); break; }
           } catch (e) { this.online = false; await new Promise(z => setTimeout(z, 1500)); }
         }

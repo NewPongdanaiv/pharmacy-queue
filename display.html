@@ -174,9 +174,12 @@ function render(s){
   /* marquee */
   if(st.marquee!==marqueeTxt){marqueeTxt=st.marquee;const el=$('#mq');el.textContent=marqueeTxt;el.style.animationDuration=Math.max(18,marqueeTxt.length*0.22)+'s'}
   /* new calls → announce */
+  /* ยังไม่ได้ข้อมูลจริงจากเซิร์ฟเวอร์ → ยังไม่ตั้งจุดอ้างอิง (กันประกาศคิวเก่าย้อนหลังทั้งหมด) */
+  if(Store.mode==='cloud'&&!Store.inited){net();return}
   const maxId=s.calls.reduce((a,x)=>Math.max(a,x.id),0);
   if(lastId===null||maxId<lastId){lastId=maxId}
-  else{s.calls.filter(x=>x.id>lastId).sort((a,b)=>a.id-b.id).forEach(x=>queue.push(x));lastId=maxId;play()}
+  else{const nw=s.calls.filter(x=>x.id>lastId).sort((a,b)=>a.id-b.id).slice(-3);   // เน็ตหลุดนาน → ประกาศเฉพาะ 3 คิวล่าสุด
+    nw.forEach(x=>queue.push(x));lastId=maxId;play()}
   net();
 }
 function net(){const el=$('#stNet');if(Store.mode==='local'){el.textContent='💻 เครื่องเดียว';el.className=''}else{el.textContent=Store.online?'☁️ ออนไลน์':'⚠️ ขาดการเชื่อมต่อ';el.className=Store.online?'':'off'}}

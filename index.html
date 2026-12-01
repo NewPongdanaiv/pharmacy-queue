@@ -240,13 +240,16 @@ function where(s,q){
 function pushCall(s,q,c,t){s.seq=(s.seq||0)+1;s.calls.push({id:s.seq,q,c:+c,t});if(s.calls.length>PQ.LIM.calls)s.calls=s.calls.slice(-PQ.LIM.calls)}
 function finish(s,c,to,t){const cur=s.serving[c];if(!cur)return;const rec={q:cur.q,c:+c,t};
   if(to==='done'){s.done.push(rec);s.doneCount=(s.doneCount||0)+1}else s.missed.push(rec);s.serving[c]=null}
+/* คืน false ถ้าคิวนี้ไม่ว่างแล้ว (เช่น อีกเครื่องเรียกไปที่ช่องอื่นก่อน) — ไม่แย่งคิวกัน */
 function doCall(s,q,c,t){
   const cur=s.serving[c];
-  if(cur&&cur.q===q){cur.n=(cur.n||1)+1;pushCall(s,q,c,t);return}
+  if(cur&&cur.q===q){cur.n=(cur.n||1)+1;pushCall(s,q,c,t);return true}
+  for(const k in s.serving)if(String(k)!==String(c)&&s.serving[k]&&s.serving[k].q===q)return false;
+  if(!s.waiting.some(x=>x.q===q)&&!s.missed.some(x=>x.q===q))return false;
   s.waiting=s.waiting.filter(x=>x.q!==q);s.missed=s.missed.filter(x=>x.q!==q);
   for(const k in s.serving)if(s.serving[k]&&s.serving[k].q===q)s.serving[k]=null;
   if(cur)finish(s,c,'done',t);
-  s.serving[c]={q,t,n:1};pushCall(s,q,c,t)}
+  s.serving[c]={q,t,n:1};pushCall(s,q,c,t);return true}
 
 /* ---------- actions ---------- */
 function addQueues(text){
@@ -256,9 +259,16 @@ function addQueues(text){
   if(added.length){const t=Date.now();Store.mutate(s=>added.forEach(q=>{if(!where(s,q))s.waiting.push({q,t})}))}
   if(skip.length)toast('ไม่ได้เพิ่ม: '+skip.join(', '),true);else toast('เพิ่มคิว '+added.join(', ')+' แล้ว');
 }
-function callQ(q,c){const t=Date.now(),re=S().serving[c]&&S().serving[c].q===q;Store.mutate(s=>doCall(s,q,c,t));pulse(c);toast((re?'🔁 เรียกซ้ำ ':'📢 เรียกคิว ')+q+' → ช่อง '+c)}
-function callNext(c){if(!S().waiting.length)return toast('ไม่มีคิวรอ',true);const q=S().waiting[0].q,t=Date.now();
-  Store.mutate(s=>{if(s.waiting.length)doCall(s,s.waiting[0].q,c,t)});pulse(c);toast('📢 เรียกคิว '+q+' → ช่อง '+c)}
+/* กันกดเบิ้ล/ดับเบิลคลิก: ปุ่มเรียกของแต่ละช่องกดซ้ำได้หลัง 1.2 วินาที */
+const lastAct={};
+function guard(k,ms){const n=Date.now();if(lastAct[k]&&n-lastAct[k]<(ms||1200))return false;lastAct[k]=n;return true}
+function callQ(q,c){if(!guard('c'+c))return;const t=Date.now(),re=S().serving[c]&&S().serving[c].q===q,r={};
+  Store.mutate(s=>{r.ok=doCall(s,q,c,t)}).then(()=>{if(r.ok===false)toast('คิว '+q+' ถูกเรียก/เปลี่ยนสถานะจากเครื่องอื่นแล้ว',true)});
+  pulse(c);toast((re?'🔁 เรียกซ้ำ ':'📢 เรียกคิว ')+q+' → ช่อง '+c)}
+function callNext(c){if(!guard('c'+c))return;if(!S().waiting.length)return toast('ไม่มีคิวรอ',true);const q=S().waiting[0].q,t=Date.now(),r={};
+  Store.mutate(s=>{r.q=null;if(s.waiting.length){r.q=s.waiting[0].q;doCall(s,r.q,c,t)}}).then(()=>{
+    if(r.q!==q)toast(r.q?'คิว '+q+' ถูกเรียกจากเครื่องอื่นแล้ว → ช่อง '+c+' ได้คิว '+r.q+' แทน':'คิวรอหมดแล้ว (เครื่องอื่นเรียกไปแล้ว)',true)});
+  pulse(c);toast('📢 เรียกคิว '+q+' → ช่อง '+c)}
 function pulse(c){setTimeout(()=>{const el=document.querySelector('.counter[data-c="'+c+'"]');if(el){el.classList.remove('pulse');void el.offsetWidth;el.classList.add('pulse')}},30)}
 const cbtns=q=>{let h='';for(let c=1;c<=S().settings.counters;c++)h+=`<button class="mini call" data-act="call" data-q="${esc(q)}" data-c="${c}" title="เรียกที่ช่อง ${c}">ช่อง ${c}</button>`;return h};
 
