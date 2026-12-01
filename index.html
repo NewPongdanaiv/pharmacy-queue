@@ -101,13 +101,25 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
 .lg-card{background:#fff;border-radius:24px;padding:34px 30px 26px;width:min(400px,100%);box-shadow:0 30px 80px rgba(0,0,0,.28);text-align:center}
 .lg-card .logo{margin:0 auto 14px;width:64px;height:64px;font-size:34px;background:var(--pri-l);color:var(--pri);border:0;border-radius:18px}
 .lg-card h1{font-size:22px;margin:0 0 4px}.lg-card p{color:var(--muted);margin:0 0 22px;font-size:14px}
-.lg-card input{width:100%;font:600 32px Prompt;letter-spacing:12px;text-align:center;padding:12px;border:2px solid var(--line);border-radius:14px;outline:none;color:var(--ink)}
+.lg-card label{display:block;text-align:left;font-size:13px;color:var(--muted);margin:0 0 5px;font-weight:500}
+.lg-card input{width:100%;font:500 18px Prompt;padding:12px 14px;border:2px solid var(--line);border-radius:12px;outline:none;color:var(--ink);margin-bottom:12px}
 .lg-card input:focus{border-color:var(--pri);box-shadow:0 0 0 4px var(--pri-l)}
 .lg-card .btn{width:100%;margin-top:14px;padding:13px;font-size:17px}
 .lg-err{color:var(--red);font-size:14px;min-height:20px;margin-top:10px}
 .lg-card.shake{animation:shake .4s}
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 .lg-foot{margin-top:16px;font-size:11.5px;color:var(--muted);line-height:1.6}
+.who{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:4px 6px 4px 12px;font-size:13px;cursor:pointer;color:#fff;font-family:Prompt}
+.who b{font-weight:600}.who .rl{font-size:11px;background:rgba(255,255,255,.22);border-radius:999px;padding:1px 8px}
+.menu{position:fixed;z-index:60;background:#fff;color:var(--ink);border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.2);border:1px solid var(--line);padding:6px;min-width:200px;display:none}
+.menu.show{display:block}.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:10px;font:500 14px Prompt;cursor:pointer;color:var(--ink)}
+.menu button:hover{background:var(--pri-l)}.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.utbl{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:14px}
+.utbl th{text-align:left;color:var(--muted);font-weight:500;font-size:12.5px;padding:6px 8px;border-bottom:1px solid var(--line)}
+.utbl td{padding:8px;border-bottom:1px solid var(--line)}.utbl tr.off td{opacity:.45}
+.rtag{font:500 12px Prompt;border-radius:999px;padding:2px 9px;background:#eef2f4;color:var(--muted)}.rtag.admin{background:var(--amber-l);color:#b45309}
+.ulist{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:12px;margin-bottom:16px}
+.ufrm{background:#f6f9fa;border-radius:14px;padding:14px}.ufrm h3{margin:0 0 10px;font:600 15px Prompt}
 .mode{font-size:12px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:3px 10px}
 .conn.off i{background:#fca5a5}
 </style>
@@ -117,8 +129,9 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
   <form class="lg-card" id="lgForm" autocomplete="off">
     <div class="logo">℞</div>
     <h1>ระบบเรียกคิวรับยา</h1>
-    <p>โรงพยาบาลเขวาสินรินทร์ · กรุณาใส่รหัสเข้าใช้งาน</p>
-    <input id="lgPass" type="password" inputmode="numeric" maxlength="12" placeholder="•••••" autofocus>
+    <p>โรงพยาบาลเขวาสินรินทร์ · กรุณาเข้าสู่ระบบ</p>
+    <label for="lgUser">ชื่อผู้ใช้</label><input id="lgUser" autocomplete="username" autocapitalize="off" spellcheck="false" autofocus>
+    <label for="lgPass">รหัสผ่าน</label><input id="lgPass" type="password" autocomplete="current-password">
     <button class="btn pri" type="submit">เข้าสู่ระบบ</button>
     <div class="lg-err" id="lgErr"></div>
     <div class="lg-foot">ภก.พงศ์ดนัย วินิจฉัย<br>กลุ่มงานเภสัชกรรมและคุ้มครองผู้บริโภค โรงพยาบาลเขวาสินรินทร์</div>
@@ -141,7 +154,7 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
     <button class="btn" id="btnDisplay">🖥️ เปิดจอแสดงคิว</button>
     <button class="btn" id="btnSettings">⚙️ ตั้งค่า</button>
     <button class="btn" id="btnNewDay">🔄 เริ่มวันใหม่</button>
-    <button class="btn" id="btnLogout" title="ออกจากระบบ">⎋</button>
+    <button class="who" id="who" hidden><b id="whoName"></b><span class="rl" id="whoRole"></span> ▾</button>
   </div>
 </header>
 
@@ -212,26 +225,113 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
   </form>
 </dialog>
 
-<script src="config.js?v=3"></script>
-<script src="common.js?v=3"></script>
+<div class="menu" id="menu">
+  <button id="mPass">🔑 เปลี่ยนรหัสผ่าน</button>
+  <button id="mUsers">👥 จัดการผู้ใช้</button>
+  <hr><button id="mLogout">⎋ ออกจากระบบ</button>
+</div>
+
+<dialog id="dlgPass">
+  <form id="passForm" style="max-width:420px">
+    <h2>🔑 เปลี่ยนรหัสผ่าน</h2>
+    <p id="passNote" style="margin:-8px 0 14px;color:var(--muted);font-size:13.5px"></p>
+    <div class="fgrid" style="grid-template-columns:1fr">
+      <label>รหัสผ่านเดิม<input type="password" name="old" autocomplete="current-password" required></label>
+      <label>รหัสผ่านใหม่ (อย่างน้อย 4 ตัว)<input type="password" name="pass" autocomplete="new-password" minlength="4" required></label>
+      <label>ยืนยันรหัสผ่านใหม่<input type="password" name="pass2" autocomplete="new-password" minlength="4" required></label>
+    </div>
+    <div class="lg-err" id="passErr"></div>
+    <div class="dlg-f"><span></span><button type="button" class="btn" id="passCancel">ยกเลิก</button><button class="btn pri">บันทึก</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgUsers">
+  <div style="padding:22px">
+    <h2>👥 จัดการผู้ใช้</h2>
+    <div class="ulist"><table class="utbl"><thead><tr><th>ชื่อผู้ใช้</th><th>ชื่อ-สกุล</th><th>สิทธิ์</th><th>สถานะ</th><th></th></tr></thead><tbody id="uBody"><tr><td colspan="5">กำลังโหลด…</td></tr></tbody></table></div>
+    <form class="ufrm" id="uForm" autocomplete="off">
+      <h3 id="uTitle">➕ เพิ่มผู้ใช้</h3>
+      <div class="fgrid">
+        <label>ชื่อผู้ใช้ (a-z 0-9 . _ -)<input name="user" required pattern="[A-Za-z0-9._\-]{3,30}" autocapitalize="off" spellcheck="false"></label>
+        <label>ชื่อ-สกุล / ตำแหน่ง<input name="name" placeholder="เช่น ภก.สมชาย"></label>
+        <label>รหัสผ่าน<input name="pass" type="password" autocomplete="new-password" placeholder="อย่างน้อย 4 ตัว"></label>
+        <label>สิทธิ์<select name="role"><option value="staff">เจ้าหน้าที่ (ลงคิว/เรียกคิว)</option><option value="admin">แอดมิน (+ตั้งค่า, จัดการผู้ใช้)</option></select></label>
+        <label class="chk"><input type="checkbox" name="active" checked> เปิดใช้งาน</label>
+      </div>
+      <div class="lg-err" id="uErr"></div>
+      <div class="dlg-f" style="margin-top:8px"><button type="button" class="btn" id="uNew">ล้างฟอร์ม</button><span></span><button type="button" class="btn" id="uClose">ปิด</button><button class="btn pri" id="uSave">บันทึก</button></div>
+    </form>
+  </div>
+</dialog>
+
+<script src="config.js?v=4"></script>
+<script src="common.js?v=4"></script>
 <script>
-const {Store,esc,hhmm,today,fresh,DEF_SET,ls,ss,AUTH,verifyPass,buildText,speak,voices}=PQ;
+const {Store,esc,hhmm,today,fresh,DEF_SET,ls,ss,api,auth,setAuth,buildText,speak,voices}=PQ;
 const $=s=>document.querySelector(s);
 const S=()=>Store.S;
 const normQ=s=>String(s).trim().toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,8);
 const waitTxt=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?'เพิ่งมาถึง':'รอ '+m+' นาที'};
 let tt;function toast(msg,err){const el=$('#toast');el.textContent=msg;el.className='toast show'+(err?' err':'');clearTimeout(tt);tt=setTimeout(()=>el.className='toast',2600)}
-PQ.onError=m=>{if(m==='unauthorized'){ss(AUTH,null);alert('รหัสเข้าใช้ถูกเปลี่ยน/ไม่ถูกต้อง กรุณาเข้าสู่ระบบใหม่');location.reload()}else toast('⚠️ '+m,true)};
 
-/* ---------- login ---------- */
-async function doLogin(e){e.preventDefault();const p=$('#lgPass').value.trim(),btn=$('#lgForm button');
+/* ---------- login / ผู้ใช้ ---------- */
+let ME=null;
+const isAdmin=()=>Store.mode==='local'||!!(ME&&ME.role==='admin');
+const whoName=()=>ME&&Store.mode==='cloud'?(ME.name||ME.user):'';
+function shake(){const c=$('.lg-card');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')}
+async function doLogin(e){e.preventDefault();const u=$('#lgUser').value.trim(),p=$('#lgPass').value,btn=$('#lgForm button');
+  if(!u||!p){$('#lgErr').textContent='กรุณากรอกชื่อผู้ใช้และรหัสผ่าน';return shake()}
   btn.disabled=true;btn.textContent='กำลังตรวจสอบ…';$('#lgErr').textContent='';
-  const r=await verifyPass(p);btn.disabled=false;btn.textContent='เข้าสู่ระบบ';
-  if(r==='ok'){ss(AUTH,p);$('#login').classList.add('hide');start()}
-  else{$('#lgErr').textContent={bad:'รหัสไม่ถูกต้อง',offline:'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ต',nocrypto:'เบราว์เซอร์ไม่รองรับ กรุณาเปิดผ่าน https'}[r];
-    const c=$('.lg-card');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');$('#lgPass').select()}}
+  let r;try{r=await api('login',{user:u,pass:p})}catch(x){r={ok:false,error:'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ต'}}
+  btn.disabled=false;btn.textContent='เข้าสู่ระบบ';
+  if(r.ok){const me={token:r.token,user:r.user,name:r.name,role:r.role};setAuth(me);enter(me);if(r.mustChange)openPass(true)}
+  else{$('#lgErr').textContent=r.error||'เข้าสู่ระบบไม่สำเร็จ';shake();$('#lgPass').select()}}
 $('#lgForm').addEventListener('submit',doLogin);
-$('#btnLogout').onclick=()=>{ss(AUTH,null);location.reload()};
+function enter(me){ME=me;$('#login').classList.add('hide');applyRole();start()}
+function applyRole(){const cloud=Store.mode==='cloud';$('#who').hidden=!cloud;
+  if(cloud){$('#whoName').textContent=ME.name||ME.user;$('#whoRole').textContent=ME.role==='admin'?'แอดมิน':'เจ้าหน้าที่'}
+  $('#btnSettings').hidden=!isAdmin();$('#mUsers').hidden=!isAdmin()}
+async function logout(){try{await api('logout')}catch(e){}setAuth(null);location.reload()}
+PQ.onError=m=>{if(m==='unauthorized'){setAuth(null);alert('หมดเวลาเข้าใช้งาน หรือบัญชีถูกปิดใช้ กรุณาเข้าสู่ระบบใหม่');location.reload()}else toast('⚠️ '+m,true)};
+
+/* เมนูผู้ใช้ */
+$('#who').onclick=e=>{e.stopPropagation();const m=$('#menu'),r=$('#who').getBoundingClientRect();m.style.top=(r.bottom+6)+'px';m.style.right=Math.max(8,innerWidth-r.right)+'px';m.classList.toggle('show')};
+document.addEventListener('click',()=>$('#menu').classList.remove('show'));
+$('#mLogout').onclick=logout;
+$('#mPass').onclick=()=>openPass(false);
+$('#mUsers').onclick=openUsers;
+
+/* เปลี่ยนรหัสผ่าน */
+const PF=$('#passForm');
+let passForced=false;
+$('#dlgPass').addEventListener('cancel',e=>{if(passForced)e.preventDefault()});
+function openPass(force){passForced=!!force;$('#passCancel').hidden=!!force;PF.reset();$('#passErr').textContent='';$('#passNote').textContent=force?'⚠️ บัญชีนี้ใช้รหัสผ่านเริ่มต้น/รหัสที่แอดมินตั้งให้ กรุณาเปลี่ยนเป็นรหัสของคุณเอง':'';$('#dlgPass').showModal()}
+$('#passCancel').onclick=()=>$('#dlgPass').close();
+PF.addEventListener('submit',async e=>{e.preventDefault();
+  if(PF.pass.value!==PF.pass2.value)return $('#passErr').textContent='รหัสผ่านใหม่ทั้ง 2 ช่องไม่ตรงกัน';
+  $('#passErr').textContent='กำลังบันทึก…';
+  let r;try{r=await api('changePass',{old:PF.old.value,pass:PF.pass.value})}catch(x){r={error:'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้'}}
+  if(r.error==='unauthorized')return PQ.onError('unauthorized');
+  if(r.ok){passForced=false;$('#dlgPass').close();toast('✓ เปลี่ยนรหัสผ่านแล้ว')}else $('#passErr').textContent=r.error||'ไม่สำเร็จ'});
+
+/* จัดการผู้ใช้ (แอดมิน) */
+const UF=$('#uForm');let users=[],editing=null;
+function renderUsers(){$('#uBody').innerHTML=users.map(u=>`<tr class="${u.active?'':'off'}"><td><b>${esc(u.user)}</b>${ME&&u.user===ME.user?' <small style="color:var(--muted)">(คุณ)</small>':''}</td><td>${esc(u.name||'')}</td>
+  <td><span class="rtag ${u.role}">${u.role==='admin'?'แอดมิน':'เจ้าหน้าที่'}</span></td><td>${u.active?'ใช้งาน':'ปิดใช้'}</td>
+  <td style="text-align:right;white-space:nowrap"><button class="mini" data-uedit="${esc(u.user)}">แก้ไข</button>${ME&&u.user===ME.user?'':` <button class="mini x" data-udel="${esc(u.user)}">ลบ</button>`}</td></tr>`).join('')||'<tr><td colspan="5">ไม่มีผู้ใช้</td></tr>'}
+function newUserForm(){editing=null;UF.reset();UF.user.readOnly=false;UF.active.checked=true;UF.pass.placeholder='อย่างน้อย 4 ตัว';$('#uTitle').textContent='➕ เพิ่มผู้ใช้';$('#uErr').textContent=''}
+async function uApi(action,body){let r;try{r=await api(action,body)}catch(x){r={error:'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้'}}
+  if(r.error==='unauthorized'){PQ.onError('unauthorized');return null}
+  if(!r.ok){$('#uErr').textContent=r.error||'ไม่สำเร็จ';return null}
+  if(r.users){users=r.users;renderUsers()}return r}
+async function openUsers(){newUserForm();$('#uBody').innerHTML='<tr><td colspan="5">กำลังโหลด…</td></tr>';$('#dlgUsers').showModal();await uApi('users')}
+$('#uBody').addEventListener('click',async e=>{const ed=e.target.closest('[data-uedit]'),dl=e.target.closest('[data-udel]');
+  if(ed){const u=users.find(x=>x.user===ed.dataset.uedit);editing=u.user;UF.user.value=u.user;UF.user.readOnly=true;UF.name.value=u.name||'';UF.role.value=u.role;UF.active.checked=u.active;UF.pass.value='';UF.pass.placeholder='เว้นว่าง = ไม่เปลี่ยนรหัส';$('#uTitle').textContent='✏️ แก้ไข '+u.user;$('#uErr').textContent=''}
+  if(dl&&confirm('ลบผู้ใช้ '+dl.dataset.udel+' ?')){if(await uApi('deleteUser',{user:dl.dataset.udel})){toast('ลบผู้ใช้แล้ว');if(editing===dl.dataset.udel)newUserForm()}}});
+UF.addEventListener('submit',async e=>{e.preventDefault();$('#uErr').textContent='กำลังบันทึก…';$('#uSave').disabled=true;
+  const r=await uApi('saveUser',{user:UF.user.value.trim(),name:UF.name.value.trim(),pass:UF.pass.value,role:UF.role.value,active:UF.active.checked,isNew:!editing});
+  $('#uSave').disabled=false;if(r){toast('✓ บันทึกผู้ใช้ '+UF.user.value.trim()+' แล้ว');newUserForm()}});
+$('#uNew').onclick=newUserForm;$('#uClose').onclick=()=>$('#dlgUsers').close();
 
 /* ---------- state operations (pure on s) ---------- */
 function where(s,q){
@@ -241,7 +341,7 @@ function where(s,q){
   if(s.done.some(x=>x.q===q))return'รับยาแล้ว';
   return null}
 function pushCall(s,q,c,t){s.seq=(s.seq||0)+1;s.calls.push({id:s.seq,q,c:+c,t});if(s.calls.length>PQ.LIM.calls)s.calls=s.calls.slice(-PQ.LIM.calls)}
-function finish(s,c,to,t){const cur=s.serving[c];if(!cur)return;const rec={q:cur.q,c:+c,t};
+function finish(s,c,to,t){const cur=s.serving[c];if(!cur)return;const rec={q:cur.q,c:+c,t};if(cur.u)rec.u=cur.u;
   if(to==='done'){s.done.push(rec);s.doneCount=(s.doneCount||0)+1}else s.missed.push(rec);s.serving[c]=null}
 /* คืน false ถ้าคิวนี้ไม่ว่างแล้ว (เช่น อีกเครื่องเรียกไปที่ช่องอื่นก่อน) — ไม่แย่งคิวกัน */
 function doCall(s,q,c,t){
@@ -252,7 +352,7 @@ function doCall(s,q,c,t){
   s.waiting=s.waiting.filter(x=>x.q!==q);s.missed=s.missed.filter(x=>x.q!==q);
   for(const k in s.serving)if(s.serving[k]&&s.serving[k].q===q)s.serving[k]=null;
   if(cur)finish(s,c,'done',t);
-  s.serving[c]={q,t,n:1};pushCall(s,q,c,t);return true}
+  s.serving[c]={q,t,n:1,u:whoName()};pushCall(s,q,c,t);return true}
 
 /* ---------- actions ---------- */
 function addQueues(text){
@@ -289,7 +389,7 @@ function render(){
     h+=`<div class="counter ${v?'busy':''}" data-c="${c}">
       <div class="ch"><span class="lbl">ช่อง<b>${c}</b></span><span class="tag">${v?'กำลังเรียก':'ว่าง'}</span></div>
       <div class="cq">${v?esc(v.q):'—'}</div>
-      <div class="cmeta">${v?'เรียกเมื่อ '+hhmm(v.t)+' · เรียกแล้ว '+(v.n||1)+' ครั้ง':'ยังไม่มีคิว'}</div>
+      <div class="cmeta">${v?'เรียกเมื่อ '+hhmm(v.t)+' · '+(v.n||1)+' ครั้ง'+(v.u?' · '+esc(v.u):''):'ยังไม่มีคิว'}</div>
       <button class="btn pri big" data-act="next" data-c="${c}" ${nextQ?'':'disabled'}>📢 เรียกคิวถัดไป${nextQ?' ('+esc(nextQ)+')':''}</button>
       <div class="row3">
         <button class="btn" data-act="recall" data-c="${c}" ${v?'':'disabled'}>🔁 เรียกซ้ำ</button>
@@ -361,8 +461,9 @@ async function start(){
   render();setInterval(conn,3000);setInterval(render,30000);
   $('#qInput').focus();
 }
-/* เปิดแท็บเดิมซ้ำ (F5) ไม่ต้องใส่รหัสใหม่ — โหมดออนไลน์เซิร์ฟเวอร์ตรวจรหัสทุกครั้งที่บันทึกอยู่แล้ว */
-if(ss(AUTH)){if(Store.mode==='cloud'){$('#login').classList.add('hide');start()}else verifyPass(ss(AUTH)).then(r=>{if(r==='ok'){$('#login').classList.add('hide');start()}})}
+/* โหมดเครื่องเดียว: ไม่มีระบบผู้ใช้ · ออนไลน์: F5 แท็บเดิมไม่ต้องล็อกอินใหม่ (เช็ก token กับเซิร์ฟเวอร์) */
+if(Store.mode==='local')enter({user:'local',name:'',role:'admin'});
+else{const a=auth();if(a.token)api('me').then(r=>{if(r.ok)enter(Object.assign(a,{name:r.name,role:r.role}));else setAuth(null)}).catch(()=>enter(a))}
 
 /* เปิดหน้าค้างข้ามคืน → พอเปลี่ยนวันถามล้างคิว (ครั้งเดียว) */
 let askedDay=today();

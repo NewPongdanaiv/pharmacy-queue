@@ -1,22 +1,22 @@
 /**
- * ระบบเรียกคิวรับยา — ตัวกลางซิงค์ข้อมูลข้ามเครื่อง (Google Apps Script)
+ * ระบบเรียกคิวรับยา — ตัวกลางซิงค์ข้อมูล + ระบบผู้ใช้ (Google Apps Script)
  * ภก.พงศ์ดนัย วินิจฉัย · กลุ่มงานเภสัชกรรมและคุ้มครองผู้บริโภค โรงพยาบาลเขวาสินรินทร์
  *
- * วิธีติดตั้ง
- * 1) script.google.com > New project > วางโค้ดนี้แทนทั้งหมด > Save
- * 2) Deploy > New deployment > Select type: Web app
- *      Execute as: Me   |   Who has access: Anyone
- * 3) คัดลอก Web app URL (ลงท้าย /exec) ไปใส่ใน config.js ช่อง gasUrl บน GitHub
- * 4) แก้โค้ดภายหลัง: Deploy > Manage deployments > Edit > Version: New version (URL เดิม)
+ * วิธีติดตั้ง / อัปเดต
+ * 1) วางโค้ดนี้แทนทั้งหมด > Save
+ * 2) ครั้งแรก: Deploy > New deployment > Web app · Execute as: Me · Who has access: Anyone
+ *    อัปเดต:   Deploy > Manage deployments > ดินสอ > Version: New version > Deploy (URL เดิม)
+ * 3) แอดมินเริ่มต้น (สร้างอัตโนมัติเมื่อยังไม่มีผู้ใช้):  ผู้ใช้ 49388  รหัสผ่าน 1234
+ *    → เข้าระบบแล้วเปลี่ยนรหัสผ่าน และเพิ่มผู้ใช้อื่นที่เมนู 👥 ผู้ใช้
+ * ลืมรหัสแอดมิน: รันฟังก์ชัน resetAdmin() ใน editor → กลับเป็น 49388 / 1234
  */
 
-// รหัสเข้าใช้หน้าลงข้อมูล — ใส่ใน Apps Script เท่านั้น ห้ามใส่ใน GitHub (repo เป็นสาธารณะ)
-// เปลี่ยนรหัสได้ทุกเมื่อ: แก้ตรงนี้ > Save > Deploy เป็น New version (ไม่ต้องแก้ GitHub)
-const PASS = '';
+const SEED_USER = '49388', SEED_PASS = '1234', SEED_NAME = 'ผู้ดูแลระบบ';
 const PARTS = ['meta', 'settings', 'waiting', 'serving', 'missed', 'done', 'calls'];
+const TOKEN_TTL = 21600;                 // 6 ชม. (ต่ออายุทุกครั้งที่ใช้งาน)
+const MAX_FAIL = 8, FAIL_WINDOW = 900;   // ใส่รหัสผิด 8 ครั้งใน 15 นาที → ล็อกชื่อนั้นชั่วคราว
 
-/* อ่านผ่าน CacheService เป็นหลัก — กันโควตา Properties (Gmail ฟรี อ่านได้ ~50,000 ครั้ง/วัน)
-   snap = {v, state} เก็บรวมเป็นก้อนเดียว → เลข version กับข้อมูลตรงกันเสมอ */
+/* ======================= GET: ดึงสถานะคิว (สาธารณะ อ่านอย่างเดียว) ======================= */
 function doGet(e) {
   const p = (e && e.parameter) || {};
   const cache = CacheService.getScriptCache();
@@ -27,20 +27,140 @@ function doGet(e) {
   return json_(out);
 }
 
+/* ======================= POST: ทุกอย่างที่ต้องเข้าระบบ ======================= */
 function doPost(e) {
   let b;
   try { b = JSON.parse(e.postData.contents); } catch (x) { return json_({ ok: false, error: 'ข้อมูลไม่ถูกต้อง' }); }
-  const okPass = !!PASS && String(b.pass || '') === PASS;
-  if (!okPass) Utilities.sleep(1500);                       // ชะลอการเดารหัส
-  if (b.action === 'login') return json_({ ok: okPass });
-  if (!okPass) return json_({ ok: false, error: 'unauthorized' });
+  const a = b.action;
+  if (a === 'login') return json_(login_(b));
+  const me = session_(b.token);
+  if (!me) return json_({ ok: false, error: 'unauthorized' });
+  switch (a) {
+    case 'me': return json_({ ok: true, user: me.u, name: me.name, role: me.role });
+    case 'logout': CacheService.getScriptCache().remove('tok_' + b.token); return json_({ ok: true });
+    case 'set': return json_(setState_(b));
+    case 'changePass': return json_(changePass_(me, b));
+    case 'users': if (me.role !== 'admin') return json_({ ok: false, error: 'เฉพาะแอดมิน' }); return json_({ ok: true, users: listUsers_() });
+    case 'saveUser': if (me.role !== 'admin') return json_({ ok: false, error: 'เฉพาะแอดมิน' }); return json_(saveUser_(me, b));
+    case 'deleteUser': if (me.role !== 'admin') return json_({ ok: false, error: 'เฉพาะแอดมิน' }); return json_(deleteUser_(me, b));
+  }
+  return json_({ ok: false, error: 'ไม่รู้จักคำสั่ง' });
+}
+
+/* ---------- ผู้ใช้ ---------- */
+function getUsers_() {
+  const props = PropertiesService.getScriptProperties();
+  let u = {};
+  try { u = JSON.parse(props.getProperty('users') || '{}'); } catch (x) {}
+  if (!Object.keys(u).length) {
+    const salt = Utilities.getUuid();
+    u[SEED_USER] = { name: SEED_NAME, role: 'admin', active: true, salt: salt, hash: hash_(SEED_PASS, salt), mustChange: true };
+    props.setProperty('users', JSON.stringify(u));
+  }
+  return u;
+}
+function putUsers_(u) { PropertiesService.getScriptProperties().setProperty('users', JSON.stringify(u)); }
+function hash_(pass, salt) {
+  let h = salt + '|' + pass;
+  for (let i = 0; i < 300; i++) {
+    h = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, h + salt, Utilities.Charset.UTF_8)
+      .map(function (x) { return ('0' + (x & 255).toString(16)).slice(-2); }).join('');
+  }
+  return h;
+}
+function normUser_(s) { return String(s || '').trim().toLowerCase(); }
+
+function login_(b) {
+  const cache = CacheService.getScriptCache();
+  const user = normUser_(b.user), fk = 'fail_' + user;
+  const fails = Number(cache.get(fk) || 0);
+  if (fails >= MAX_FAIL) { Utilities.sleep(1000); return { ok: false, error: 'ใส่รหัสผิดหลายครั้ง ชื่อผู้ใช้นี้ถูกล็อก 15 นาที' }; }
+  const u = getUsers_()[user];
+  if (!u || u.active === false || u.hash !== hash_(String(b.pass || ''), u.salt)) {
+    cache.put(fk, String(fails + 1), FAIL_WINDOW);
+    Utilities.sleep(1200);
+    return { ok: false, error: 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง' };
+  }
+  cache.remove(fk);
+  const token = Utilities.getUuid() + Utilities.getUuid().slice(0, 8);
+  cache.put('tok_' + token, JSON.stringify({ u: user, name: u.name, role: u.role }), TOKEN_TTL);
+  return { ok: true, token: token, user: user, name: u.name, role: u.role, mustChange: !!u.mustChange };
+}
+
+function session_(token) {
+  if (!token) return null;
+  const cache = CacheService.getScriptCache();
+  const raw = cache.get('tok_' + token);
+  if (!raw) return null;
+  const s = JSON.parse(raw);
+  const u = getUsers_()[s.u];
+  if (!u || u.active === false) { cache.remove('tok_' + token); return null; }   // ถูกลบ/ปิดใช้ → หลุดทันที
+  s.role = u.role; s.name = u.name;
+  cache.put('tok_' + token, JSON.stringify(s), TOKEN_TTL);                       // ต่ออายุ
+  return s;
+}
+
+function changePass_(me, b) {
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const users = getUsers_(), u = users[me.u];
+    if (u.hash !== hash_(String(b.old || ''), u.salt)) { Utilities.sleep(1000); return { ok: false, error: 'รหัสผ่านเดิมไม่ถูกต้อง' }; }
+    const np = String(b.pass || '');
+    if (np.length < 4) return { ok: false, error: 'รหัสผ่านใหม่ต้องมีอย่างน้อย 4 ตัว' };
+    u.salt = Utilities.getUuid(); u.hash = hash_(np, u.salt); u.mustChange = false;
+    putUsers_(users);
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+
+function listUsers_() {
+  const u = getUsers_();
+  return Object.keys(u).sort().map(function (k) { return { user: k, name: u[k].name, role: u[k].role, active: u[k].active !== false }; });
+}
+
+function saveUser_(me, b) {
+  const user = normUser_(b.user);
+  if (!/^[a-z0-9._-]{3,30}$/.test(user)) return { ok: false, error: 'ชื่อผู้ใช้ใช้ได้เฉพาะ a-z 0-9 . _ - ยาว 3–30 ตัว' };
+  const role = b.role === 'admin' ? 'admin' : 'staff';
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const users = getUsers_();
+    const cur = users[user];
+    if (b.isNew && cur) return { ok: false, error: 'มีชื่อผู้ใช้นี้แล้ว' };
+    if (!cur && !b.pass) return { ok: false, error: 'กรุณาตั้งรหัสผ่าน' };
+    if (b.pass && String(b.pass).length < 4) return { ok: false, error: 'รหัสผ่านต้องมีอย่างน้อย 4 ตัว' };
+    const active = b.active !== false;
+    if (user === me.u && (role !== 'admin' || !active)) return { ok: false, error: 'ลดสิทธิ์หรือปิดใช้บัญชีตัวเองไม่ได้' };
+    const u = cur || {};
+    u.name = String(b.name || user).slice(0, 60); u.role = role; u.active = active;
+    if (b.pass) { u.salt = Utilities.getUuid(); u.hash = hash_(String(b.pass), u.salt); u.mustChange = user !== me.u; }
+    users[user] = u;
+    putUsers_(users);
+    return { ok: true, users: listUsers_() };
+  } finally { lock.releaseLock(); }
+}
+
+function deleteUser_(me, b) {
+  const user = normUser_(b.user);
+  if (user === me.u) return { ok: false, error: 'ลบบัญชีตัวเองไม่ได้' };
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const users = getUsers_();
+    delete users[user];
+    putUsers_(users);
+    return { ok: true, users: listUsers_() };
+  } finally { lock.releaseLock(); }
+}
+
+/* ---------- สถานะคิว ---------- */
+function setState_(b) {
   const lock = LockService.getScriptLock();
-  if (!lock.tryLock(15000)) return json_({ ok: false, conflict: true, v: -1, state: null });
+  if (!lock.tryLock(15000)) return { ok: false, conflict: true, v: -1, state: null };
   try {
     const cache = CacheService.getScriptCache();
     const props = PropertiesService.getScriptProperties();
-    const cur = readProps_(props);          // ใน lock อ่านจาก Properties ตรง ๆ เพื่อความถูกต้อง
-    if (Number(b.base) !== cur.v) { putSnap_(cache, cur); return json_({ ok: false, conflict: true, v: cur.v, state: cur.state }); }
+    const cur = readProps_(props);
+    if (Number(b.base) !== cur.v) { putSnap_(cache, cur); return { ok: false, conflict: true, v: cur.v, state: cur.state }; }
     const s = b.state || {};
     const data = {
       meta: JSON.stringify({ date: s.date, seq: s.seq, doneCount: s.doneCount }),
@@ -51,8 +171,7 @@ function doPost(e) {
       done: JSON.stringify(s.done || []),
       calls: JSON.stringify(s.calls || [])
     };
-    // จำกัด ~9KB ต่อ property: ตัดรายการเก่าออกถ้าใหญ่เกิน
-    ['done', 'missed', 'waiting', 'calls'].forEach(function (k) {
+    ['done', 'missed', 'waiting', 'calls'].forEach(function (k) {     // จำกัด ~9KB ต่อ property
       let arr = s[k] || [];
       while (bytes_(data[k]) > 8800 && arr.length) { arr = arr.slice(Math.ceil(arr.length * 0.1)); data[k] = JSON.stringify(arr); }
     });
@@ -62,12 +181,11 @@ function doPost(e) {
     put.v = String(nv);
     props.setProperties(put);
     putSnap_(cache, { v: nv, state: assemble_(put) });
-    return json_({ ok: true, v: nv });
-  } finally {
-    lock.releaseLock();
-  }
+    return { ok: true, v: nv };
+  } finally { lock.releaseLock(); }
 }
 
+/* อ่านผ่าน CacheService เป็นหลัก — กันโควตา Properties (Gmail ฟรี ~50,000 ครั้ง/วัน) */
 function getSnap_(cache) {
   const c = cache.get('snap');
   if (c) { try { return JSON.parse(c); } catch (x) {} }
@@ -93,5 +211,17 @@ function assemble_(all) {
 function bytes_(s) { return Utilities.newBlob(s).getBytes().length; }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
-/** ล้างข้อมูลทั้งหมด (รันเองจาก editor หากต้องการรีเซ็ต) */
-function resetAll() { PropertiesService.getScriptProperties().deleteAllProperties(); CacheService.getScriptCache().remove('snap'); }
+/** ลืมรหัสแอดมิน: รันฟังก์ชันนี้ใน editor → บัญชี 49388 กลับเป็นรหัส 1234 (ผู้ใช้อื่นไม่หาย) */
+function resetAdmin() {
+  const users = getUsers_(), salt = Utilities.getUuid();
+  users[SEED_USER] = { name: SEED_NAME, role: 'admin', active: true, salt: salt, hash: hash_(SEED_PASS, salt), mustChange: true };
+  putUsers_(users);
+  CacheService.getScriptCache().remove('fail_' + SEED_USER);
+}
+/** ล้างข้อมูลคิวทั้งหมด (ผู้ใช้ไม่หาย) */
+function resetQueue() {
+  const props = PropertiesService.getScriptProperties();
+  PARTS.forEach(function (k) { props.deleteProperty('s_' + k); });
+  props.deleteProperty('v');
+  CacheService.getScriptCache().remove('snap');
+}

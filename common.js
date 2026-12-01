@@ -4,8 +4,6 @@
 (function () {
   const CFG = Object.assign({ gasUrl: '', pollMs: 2000 }, window.PHARMQ_CONFIG || {});
   const KEY = 'pharmq_state_v2', PING = 'pharmq_display_ping', AUTH = 'pharmq_auth';
-  /* โหมดเครื่องเดียว: เทียบรหัสด้วย PBKDF2 (ช้าโดยตั้งใจ) · โหมดออนไลน์: ให้ Apps Script ตรวจ — รหัสจริงไม่อยู่ในโค้ดนี้ */
-  const LOCAL_SALT = 'khwao-pharmq-2569', LOCAL_HASH = 'ebdda70423fedb5ea4c41591f882411df7fda5189415a08e752db207683516f2';
   const LIM = { done: 200, missed: 100, calls: 20, waiting: 300 };
 
   const pad = n => String(n).padStart(2, '0');
@@ -81,24 +79,13 @@
     });
   }
 
-  async function pbkdf2(t) {
-    if (!(window.crypto && crypto.subtle)) return null;
-    const enc = new TextEncoder(), k = await crypto.subtle.importKey('raw', enc.encode(t), 'PBKDF2', false, ['deriveBits']);
-    const b = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(LOCAL_SALT), iterations: 300000, hash: 'SHA-256' }, k, 256);
-    return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  /* ---------- ระบบผู้ใช้ (เก็บใน Google Apps Script) ---------- */
+  async function api(action, body) {
+    const r = await fetch(CFG.gasUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: action, token: auth().token || '' }, body || {})) });
+    return r.json();
   }
-  /* คืน 'ok' | 'bad' | 'offline' | 'nocrypto' */
-  async function verifyPass(p) {
-    if (!p) return 'bad';
-    if (CFG.gasUrl) {
-      try {
-        const r = await fetch(CFG.gasUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'login', pass: p }) }).then(x => x.json());
-        return r.ok ? 'ok' : 'bad';
-      } catch (e) { return 'offline'; }
-    }
-    const h = await pbkdf2(p); if (h === null) return 'nocrypto';
-    return h === LOCAL_HASH ? 'ok' : 'bad';
-  }
+  function auth() { try { return JSON.parse(ss(AUTH) || '{}') || {}; } catch (e) { return {}; } }
+  function setAuth(o) { ss(AUTH, o ? JSON.stringify(o) : null); }
 
   /* ---------- Store: เครื่องเดียว (localStorage) หรือ ออนไลน์ (Google Apps Script) ---------- */
   const bc = 'BroadcastChannel' in window ? new BroadcastChannel('pharmq') : null;
@@ -165,7 +152,7 @@
           fns.forEach(f => f(draft));
           const st = normalize(draft);
           try {
-            const r = await fetch(CFG.gasUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'set', base: this.v, pass: ss(AUTH) || '', state: st }) }).then(x => x.json());
+            const r = await fetch(CFG.gasUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'set', base: this.v, token: auth().token || '', state: st }) }).then(x => x.json());
             this.online = true; this.lastOk = Date.now();
             if (r.ok) { this.serverS = st; this.v = r.v; this.pending.splice(0, fns.length); }
             else if (r.conflict) { if (r.v >= 0) { this.serverS = normalize(r.state); this.v = r.v; } else await new Promise(z => setTimeout(z, 800)); }
@@ -179,5 +166,5 @@
     }
   };
 
-  window.PQ = { CFG, AUTH, verifyPass, LIM, pad, esc, today, hhmm, clone, ls, ss, DEF_SET, fresh, normalize, TD, thaiNum, spokenQ, buildText, voices, thaiVoices, pickVoice, speak, chime, Store };
+  window.PQ = { CFG, AUTH, api, auth, setAuth, LIM, pad, esc, today, hhmm, clone, ls, ss, DEF_SET, fresh, normalize, TD, thaiNum, spokenQ, buildText, voices, thaiVoices, pickVoice, speak, chime, Store };
 })();
