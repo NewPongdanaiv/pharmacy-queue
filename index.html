@@ -81,6 +81,14 @@ main.grid{display:grid;grid-template-columns:minmax(330px,390px) 1fr;gap:18px;pa
 .stbar button.on.urgent{background:#ef4444;color:#fff}.stbar button.on.ipd{background:#6366f1;color:#fff}
 .sttag{font:600 12.5px Prompt;border-radius:8px;padding:5px 8px;text-align:center}
 .sttag.urgent{background:#fee2e2;color:#b91c1c}.sttag.ipd{background:#e0e7ff;color:#4338ca}
+.ro{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ro div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center;box-shadow:var(--shadow)}
+.ro small{display:block;color:var(--muted);font:500 13px Prompt}.ro b{display:block;font:700 34px Prompt;line-height:1.2}
+.ro .s{font:600 11.5px Prompt;border-radius:6px;padding:2px 6px;margin-top:4px}
+.ro .s.urgent{background:#fee2e2;color:#b91c1c}.ro .s.ipd{background:#e0e7ff;color:#4338ca}
+.entrybn{display:none;background:var(--amber-l);border:1px solid #fde3a8;color:#92400e;border-radius:12px;padding:8px 12px;font:500 13.5px Prompt}
+body.entry .entrybn{display:block}
+body.entry #btnNewDay{display:none}
 .cbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px;color:var(--muted)}
 .cbar select{font:500 14px Prompt;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
 .cbar .hint{margin-left:auto;font-size:12.5px}
@@ -200,6 +208,7 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
       <select id="mySel" title="เลือกช่องของเครื่องนี้ กันกดผิดช่อง (จำไว้เฉพาะเครื่องนี้)"></select>
       <span class="hint" id="openHint"></span>
     </div>
+    <div class="entrybn">📝 เครื่องนี้ตั้งเป็น <b>ลงคิวอย่างเดียว</b> — เพิ่ม/ลบคิวได้ ไม่มีปุ่มเรียกคิวหรือจ่ายยา (เปลี่ยนได้ที่ “เครื่องนี้แสดง”)</div>
     <div id="counters" class="counters"></div>
     <div class="two">
       <div class="card">
@@ -290,8 +299,8 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
   </div>
 </dialog>
 
-<script src="config.js?v=7"></script>
-<script src="common.js?v=7"></script>
+<script src="config.js?v=8"></script>
+<script src="common.js?v=8"></script>
 <script>
 const {Store,esc,hhmm,today,fresh,DEF_SET,ls,ss,api,auth,setAuth,buildText,speak,voices}=PQ;
 const $=s=>document.querySelector(s);
@@ -409,7 +418,8 @@ function pulse(c){setTimeout(()=>{const el=document.querySelector('.counter[data
 /* ช่องที่เครื่องนี้แสดง: ช่องที่เปิด ∩ ช่องที่เลือกไว้ของเครื่องนี้ */
 const MYKEY='pharmq_mycounter';
 const myCounter=()=>+(ls(MYKEY)||0);
-function visCounters(){const open=PQ.openCounters(S().settings),m=myCounter();return m&&open.includes(m)?[m]:open}
+const entryMode=()=>ls(MYKEY)==='entry';   /* โหมดลงคิวอย่างเดียว: ไม่มีปุ่มเรียก/จ่ายยาเลย */
+function visCounters(){if(entryMode())return[];const open=PQ.openCounters(S().settings),m=myCounter();return m&&open.includes(m)?[m]:open}
 const cbtns=q=>{let h='';for(const c of visCounters())h+=`<button class="mini call" data-act="call" data-q="${esc(q)}" data-c="${c}" title="เรียกที่ช่อง ${c}">ช่อง ${c}</button>`;return h};
 
 function render(){
@@ -419,7 +429,7 @@ function render(){
   $('#stD').textContent=s.doneCount;$('#dCount').textContent=s.doneCount;
   $('#stM').textContent=$('#mCount').textContent=s.missed.length;
 
-  $('#waitList').innerHTML=s.waiting.length?s.waiting.map((x,i)=>`<li class="qi"><span class="ord">${i+1}</span><span class="qn">${esc(x.q)}</span><span class="meta">${hhmm(x.t)}<br>${waitTxt(x.t)}</span><div class="acts">${cbtns(x.q)}${i?`<button class="mini" data-act="top" data-q="${esc(x.q)}" title="เลื่อนเป็นคิวแรก">⤒</button>`:''}<button class="mini x" data-act="delw" data-q="${esc(x.q)}" title="ลบคิว">✕</button></div></li>`).join(''):'<li class="empty">ยังไม่มีคิวรอ — พิมพ์เลขคิวด้านบน</li>';
+  $('#waitList').innerHTML=s.waiting.length?s.waiting.map((x,i)=>`<li class="qi"><span class="ord">${i+1}</span><span class="qn">${esc(x.q)}</span><span class="meta">${hhmm(x.t)}<br>${waitTxt(x.t)}</span><div class="acts">${cbtns(x.q)}${i&&!entryMode()?`<button class="mini" data-act="top" data-q="${esc(x.q)}" title="เลื่อนเป็นคิวแรก">⤒</button>`:''}<button class="mini x" data-act="delw" data-q="${esc(x.q)}" title="ลบคิว">✕</button></div></li>`).join(''):'<li class="empty">ยังไม่มีคิวรอ — พิมพ์เลขคิวด้านบน</li>';
 
   let h='';const nextQ=s.waiting[0]?s.waiting[0].q:null;
   for(const c of visCounters()){const v=s.serving[c],k=cst[c]||'';
@@ -435,14 +445,16 @@ function render(){
         <button class="btn ok" data-act="done" data-c="${c}" ${v?'':'disabled'}>✓ รับยาแล้ว</button>
         <button class="btn no" data-act="noshow" data-c="${c}" ${v?'':'disabled'}>✗ ไม่มา</button>
       </div></div>`}
+  const EM=entryMode();document.body.classList.toggle('entry',EM);
+  if(EM){h='<div class="ro" style="grid-column:1/-1">'+open.map(c=>{const v=s.serving[c],k=cst[c];return`<div><small>ช่อง ${c}</small><b>${v?esc(v.q):'—'}</b>${k?`<div class="s ${k}">${PQ.CSTAT[k].i} ${PQ.CSTAT[k].t}</div>`:''}</div>`}).join('')+'</div>'}
   $('#counters').innerHTML=h;
-  const m=myCounter(),opts=['<option value="0">ทุกช่องที่เปิด ('+open.join(', ')+')</option>'].concat(open.map(c=>`<option value="${c}">เฉพาะช่อง ${c}</option>`));
-  const sel=$('#mySel'),html=opts.join('');if(sel.dataset.h!==html){sel.innerHTML=html;sel.dataset.h=html}sel.value=String(open.includes(m)?m:0);
+  const m=myCounter(),opts=['<option value="0">ทุกช่องที่เปิด ('+open.join(', ')+')</option>'].concat(open.map(c=>`<option value="${c}">เฉพาะช่อง ${c}</option>`),['<option value="entry">📝 ลงคิวอย่างเดียว (ไม่มีปุ่มจ่ายยา)</option>']);
+  const sel=$('#mySel'),html=opts.join('');if(sel.dataset.h!==html){sel.innerHTML=html;sel.dataset.h=html}sel.value=EM?'entry':String(open.includes(m)?m:0);
   $('#openHint').textContent='ช่องที่เปิดวันนี้: '+open.join(', ')+(isAdmin()?' (แก้ได้ที่ ⚙️ ตั้งค่า)':'');
 
-  $('#missList').innerHTML=s.missed.length?s.missed.slice().reverse().map(x=>`<li class="qi"><span class="qn">${esc(x.q)}</span><span class="meta">ช่อง ${x.c} · ${hhmm(x.t)}</span><div class="acts">${cbtns(x.q)}<button class="mini" data-act="backw" data-q="${esc(x.q)}" title="คืนเข้าคิวรอ (ลำดับแรก)">↩ รอ</button><button class="mini x" data-act="delm" data-q="${esc(x.q)}" title="ลบ">✕</button></div></li>`).join(''):'<li class="empty">ไม่มี</li>';
+  $('#missList').innerHTML=s.missed.length?s.missed.slice().reverse().map(x=>`<li class="qi"><span class="qn">${esc(x.q)}</span><span class="meta">ช่อง ${x.c} · ${hhmm(x.t)}</span><div class="acts">${cbtns(x.q)}<button class="mini" data-act="backw" data-q="${esc(x.q)}" title="คืนเข้าคิวรอ (ลำดับแรก)">↩ รอ</button>${entryMode()?'':`<button class="mini x" data-act="delm" data-q="${esc(x.q)}" title="ลบ">✕</button>`}</div></li>`).join(''):'<li class="empty">ไม่มี</li>';
 
-  $('#doneList').innerHTML=s.done.length?s.done.slice(-40).reverse().map(x=>`<li class="qi"><span class="qn">${esc(x.q)}</span><span class="meta">ช่อง ${x.c} · ${hhmm(x.t)}</span><div class="acts"><button class="mini" data-act="undo" data-q="${esc(x.q)}" title="ยกเลิก คืนเข้าคิวรอ">↩ คืนคิว</button></div></li>`).join(''):'<li class="empty">ยังไม่มี</li>';
+  $('#doneList').innerHTML=s.done.length?s.done.slice(-40).reverse().map(x=>`<li class="qi"><span class="qn">${esc(x.q)}</span><span class="meta">ช่อง ${x.c} · ${hhmm(x.t)}</span><div class="acts">${entryMode()?'':`<button class="mini" data-act="undo" data-q="${esc(x.q)}" title="ยกเลิก คืนเข้าคิวรอ">↩ คืนคิว</button>`}</div></li>`).join(''):'<li class="empty">ยังไม่มี</li>';
   conn();
 }
 function conn(){
@@ -455,6 +467,7 @@ function conn(){
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
   const a=b.dataset.act,q=b.dataset.q,c=b.dataset.c,t=Date.now(),cur=c&&S().serving[c];
+  if(entryMode()&&!['delw','backw'].includes(a))return toast('เครื่องนี้ตั้งเป็นลงคิวอย่างเดียว',true);
   switch(a){
     case'call':callQ(q,c);break;
     case'stat':{const v=b.dataset.v;Store.mutate(s=>{const cs=Object.assign({},s.settings.cstat||{});if(v)cs[c]=v;else delete cs[c];s.settings.cstat=cs});
@@ -473,7 +486,10 @@ document.addEventListener('click',e=>{
 $('#addForm').addEventListener('submit',e=>{e.preventDefault();addQueues($('#qInput').value);$('#qInput').value='';$('#qInput').focus()});
 $('#qInput').addEventListener('keydown',e=>{if(e.key==='Escape')e.target.value=''});
 document.addEventListener('keydown',e=>{if(e.altKey&&/^[1-9]$/.test(e.key)&&visCounters().includes(+e.key)){e.preventDefault();callNext(e.key)}});
-$('#mySel').onchange=e=>{ls(MYKEY,e.target.value);render();toast(+e.target.value?'เครื่องนี้แสดงเฉพาะช่อง '+e.target.value:'เครื่องนี้แสดงทุกช่องที่เปิด')};
+$('#mySel').onchange=e=>{const v=e.target.value;
+  if(entryMode()&&v!=='entry'&&!confirm('ออกจากโหมด “ลงคิวอย่างเดียว”?\nเครื่องนี้จะมีปุ่มเรียกคิว/จ่ายยา')){e.target.value='entry';return}
+  ls(MYKEY,v);render();$('#qInput').focus();
+  toast(v==='entry'?'📝 เครื่องนี้: ลงคิวอย่างเดียว':+v?'เครื่องนี้แสดงเฉพาะช่อง '+v:'เครื่องนี้แสดงทุกช่องที่เปิด')};
 $('#btnDisplay').onclick=()=>window.open('display.html','pharmq_display');
 $('#btnNewDay').onclick=()=>{if(confirm('ล้างคิวทั้งหมดเพื่อเริ่มวันใหม่?\n(การตั้งค่าจะยังคงอยู่)'))newDay()};
 function newDay(){Store.mutate(s=>{const n=fresh(s.seq);n.settings=Object.assign({},s.settings,{cstat:{}});   /* วันใหม่: ล้างสถานะ ด่วน/ผู้ป่วยใน ที่ค้างไว้ */Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,n)});toast('เริ่มวันใหม่แล้ว')}
