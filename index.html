@@ -41,6 +41,10 @@ main.grid{display:grid;grid-template-columns:minmax(330px,390px) 1fr;gap:18px;pa
 .input-card small{display:block;color:var(--muted);margin-top:8px;font-size:12.5px}
 .card-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .card-h h2{font-size:16px;font-weight:600;margin:0}
+.card-h .hr{display:flex;align-items:center;gap:6px}
+.mini.col{min-width:64px}
+.qi.more{justify-content:center;background:none;border:1px dashed var(--line);color:var(--muted);cursor:pointer;font:500 13px Prompt;padding:7px}
+.qi.more:hover{border-color:var(--pri);color:var(--pri)}
 .badge{background:var(--pri-l);color:var(--pri-d);font-weight:600;font-size:13px;border-radius:999px;padding:2px 10px;min-width:28px;text-align:center}
 .badge.red{background:var(--red-l);color:var(--red)}.badge.green{background:var(--green-l);color:var(--green)}
 .qlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 340px);min-height:120px;overflow:auto}
@@ -197,7 +201,7 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
       <small>พิมพ์หลายคิวพร้อมกันได้ คั่นด้วยเว้นวรรค เช่น <b>15 10 22</b> · กด <kbd>Enter</kbd> เพื่อเพิ่ม · คิวขึ้นจอแสดงผลทันที</small>
     </div>
     <div class="card">
-      <div class="card-h"><h2>⏳ คิวที่รอรับยา</h2><span class="badge" id="wCount">0</span></div>
+      <div class="card-h"><h2>⏳ คิวที่รอรับยา</h2><span class="hr"><span class="badge" id="wCount">0</span><button class="mini col" data-col="w" title="ย่อ/ขยายรายการ (จำไว้เฉพาะเครื่องนี้)"></button></span></div>
       <ol id="waitList" class="qlist"></ol>
     </div>
   </section>
@@ -212,11 +216,11 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
     <div id="counters" class="counters"></div>
     <div class="two">
       <div class="card">
-        <div class="card-h"><h2>🚫 เรียกแล้วไม่มา</h2><span class="badge red" id="mCount">0</span></div>
+        <div class="card-h"><h2>🚫 เรียกแล้วไม่มา</h2><span class="hr"><span class="badge red" id="mCount">0</span><button class="mini col" data-col="m" title="ย่อ/ขยายรายการ (จำไว้เฉพาะเครื่องนี้)"></button></span></div>
         <ul id="missList" class="qlist"></ul>
       </div>
       <div class="card">
-        <div class="card-h"><h2>✅ รับยาแล้ว (ล่าสุด)</h2><span class="badge green" id="dCount">0</span></div>
+        <div class="card-h"><h2>✅ รับยาแล้ว (ล่าสุด)</h2><span class="hr"><span class="badge green" id="dCount">0</span><button class="mini col" data-col="d" title="ย่อ/ขยายรายการ (จำไว้เฉพาะเครื่องนี้)"></button></span></div>
         <ul id="doneList" class="qlist"></ul>
       </div>
     </div>
@@ -299,8 +303,8 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
   </div>
 </dialog>
 
-<script src="config.js?v=8"></script>
-<script src="common.js?v=8"></script>
+<script src="config.js?v=9"></script>
+<script src="common.js?v=9"></script>
 <script>
 const {Store,esc,hhmm,today,fresh,DEF_SET,ls,ss,api,auth,setAuth,buildText,speak,voices}=PQ;
 const $=s=>document.querySelector(s);
@@ -422,6 +426,13 @@ const entryMode=()=>ls(MYKEY)==='entry';   /* โหมดลงคิวอย�
 function visCounters(){if(entryMode())return[];const open=PQ.openCounters(S().settings),m=myCounter();return m&&open.includes(m)?[m]:open}
 const cbtns=q=>{let h='';for(const c of visCounters())h+=`<button class="mini call" data-act="call" data-q="${esc(q)}" data-c="${c}" title="เรียกที่ช่อง ${c}">ช่อง ${c}</button>`;return h};
 
+/* ย่อรายการ: แสดงแค่ 3 แถวแรก (จำไว้เฉพาะเครื่องนี้) */
+const COLN=3;
+const isCol=k=>ls('pharmq_col_'+k)==='1';
+const lim=(k,a)=>isCol(k)?a.slice(0,COLN):a;
+const more=(k,n)=>isCol(k)&&n>COLN?`<li class="qi more" data-col="${k}">… อีก ${n-COLN} รายการ — กดเพื่อขยาย</li>`:'';
+document.addEventListener('click',e=>{const b=e.target.closest('[data-col]');if(!b)return;const k=b.dataset.col;ls('pharmq_col_'+k,isCol(k)?'0':'1');render()});
+
 function render(){
   const s=S(),st=s.settings,open=PQ.openCounters(st),cst=st.cstat||{};
   $('#hName').textContent=st.hospital+' · '+st.dept;
@@ -429,7 +440,7 @@ function render(){
   $('#stD').textContent=s.doneCount;$('#dCount').textContent=s.doneCount;
   $('#stM').textContent=$('#mCount').textContent=s.missed.length;
 
-  $('#waitList').innerHTML=s.waiting.length?s.waiting.map((x,i)=>`<li class="qi"><span class="ord">${i+1}</span><span class="qn">${esc(x.q)}</span><span class="meta">${hhmm(x.t)}<br>${waitTxt(x.t)}</span><div class="acts">${cbtns(x.q)}${i&&!entryMode()?`<button class="mini" data-act="top" data-q="${esc(x.q)}" title="เลื่อนเป็นคิวแรก">⤒</button>`:''}<button class="mini x" data-act="delw" data-q="${esc(x.q)}" title="ลบคิว">✕</button></div></li>`).join(''):'<li class="empty">ยังไม่มีคิวรอ — พิมพ์เลขคิวด้านบน</li>';
+  $('#waitList').innerHTML=s.waiting.length?lim('w',s.waiting).map((x,i)=>`<li class="qi"><span class="ord">${i+1}</span><span class="qn">${esc(x.q)}</span><span class="meta">${hhmm(x.t)}<br>${waitTxt(x.t)}</span><div class="acts">${cbtns(x.q)}${i&&!entryMode()?`<button class="mini" data-act="top" data-q="${esc(x.q)}" title="เลื่อนเป็นคิวแรก">⤒</button>`:''}<button class="mini x" data-act="delw" data-q="${esc(x.q)}" title="ลบคิว">✕</button></div></li>`).join('')+more('w',s.waiting.length):'<li class="empty">ยังไม่มีคิวรอ — พิมพ์เลขคิวด้านบน</li>';
 
   let h='';const nextQ=s.waiting[0]?s.waiting[0].q:null;
   for(const c of visCounters()){const v=s.serving[c],k=cst[c]||'';
@@ -452,9 +463,10 @@ function render(){
   const sel=$('#mySel'),html=opts.join('');if(sel.dataset.h!==html){sel.innerHTML=html;sel.dataset.h=html}sel.value=EM?'entry':String(open.includes(m)?m:0);
   $('#openHint').textContent='ช่องที่เปิดวันนี้: '+open.join(', ')+(isAdmin()?' (แก้ได้ที่ ⚙️ ตั้งค่า)':'');
 
-  $('#missList').innerHTML=s.missed.length?s.missed.slice().reverse().map(x=>`<li class="qi"><span class="qn">${esc(x.q)}</span><span class="meta">ช่อง ${x.c} · ${hhmm(x.t)}</span><div class="acts">${cbtns(x.q)}<button class="mini" data-act="backw" data-q="${esc(x.q)}" title="คืนเข้าคิวรอ (ลำดับแรก)">↩ รอ</button>${entryMode()?'':`<button class="mini x" data-act="delm" data-q="${esc(x.q)}" title="ลบ">✕</button>`}</div></li>`).join(''):'<li class="empty">ไม่มี</li>';
+  $('#missList').innerHTML=s.missed.length?lim('m',s.missed.slice().reverse()).map(x=>`<li class="qi"><span class="qn">${esc(x.q)}</span><span class="meta">ช่อง ${x.c} · ${hhmm(x.t)}</span><div class="acts">${cbtns(x.q)}<button class="mini" data-act="backw" data-q="${esc(x.q)}" title="คืนเข้าคิวรอ (ลำดับแรก)">↩ รอ</button>${entryMode()?'':`<button class="mini x" data-act="delm" data-q="${esc(x.q)}" title="ลบ">✕</button>`}</div></li>`).join('')+more('m',s.missed.length):'<li class="empty">ไม่มี</li>';
 
-  $('#doneList').innerHTML=s.done.length?s.done.slice(-40).reverse().map(x=>`<li class="qi"><span class="qn">${esc(x.q)}</span><span class="meta">ช่อง ${x.c} · ${hhmm(x.t)}</span><div class="acts">${entryMode()?'':`<button class="mini" data-act="undo" data-q="${esc(x.q)}" title="ยกเลิก คืนเข้าคิวรอ">↩ คืนคิว</button>`}</div></li>`).join(''):'<li class="empty">ยังไม่มี</li>';
+  $('#doneList').innerHTML=s.done.length?lim('d',s.done.slice(-40).reverse()).map(x=>`<li class="qi"><span class="qn">${esc(x.q)}</span><span class="meta">ช่อง ${x.c} · ${hhmm(x.t)}</span><div class="acts">${entryMode()?'':`<button class="mini" data-act="undo" data-q="${esc(x.q)}" title="ยกเลิก คืนเข้าคิวรอ">↩ คืนคิว</button>`}</div></li>`).join('')+more('d',Math.min(40,s.done.length)):'<li class="empty">ยังไม่มี</li>';
+  document.querySelectorAll('.mini.col').forEach(b=>{b.textContent=isCol(b.dataset.col)?'ขยาย ▼':'ย่อ ▲'});
   conn();
 }
 function conn(){
