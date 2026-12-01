@@ -10,8 +10,9 @@
  * 4) แก้โค้ดภายหลัง: Deploy > Manage deployments > Edit > Version: New version (URL เดิม)
  */
 
-// SHA-256 ของรหัสเข้าใช้ (ต้องตรงกับ PASS_HASH ใน common.js)
-const PASS_HASH = 'de524ef869480860797f8ffe1656721f779df1e03e338b6b043cda0ec3ba21cf';
+// รหัสเข้าใช้หน้าลงข้อมูล — ใส่ใน Apps Script เท่านั้น ห้ามใส่ใน GitHub (repo เป็นสาธารณะ)
+// เปลี่ยนรหัสได้ทุกเมื่อ: แก้ตรงนี้ > Save > Deploy เป็น New version (ไม่ต้องแก้ GitHub)
+const PASS = '';
 const PARTS = ['meta', 'settings', 'waiting', 'serving', 'missed', 'done', 'calls'];
 
 /* อ่านผ่าน CacheService เป็นหลัก — กันโควตา Properties (Gmail ฟรี อ่านได้ ~50,000 ครั้ง/วัน)
@@ -29,7 +30,10 @@ function doGet(e) {
 function doPost(e) {
   let b;
   try { b = JSON.parse(e.postData.contents); } catch (x) { return json_({ ok: false, error: 'ข้อมูลไม่ถูกต้อง' }); }
-  if (b.key !== PASS_HASH) return json_({ ok: false, error: 'unauthorized' });
+  const okPass = !!PASS && String(b.pass || '') === PASS;
+  if (!okPass) Utilities.sleep(1500);                       // ชะลอการเดารหัส
+  if (b.action === 'login') return json_({ ok: okPass });
+  if (!okPass) return json_({ ok: false, error: 'unauthorized' });
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) return json_({ ok: false, conflict: true, v: -1, state: null });
   try {

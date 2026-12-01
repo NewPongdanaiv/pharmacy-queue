@@ -212,21 +212,24 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
   </form>
 </dialog>
 
-<script src="config.js"></script>
-<script src="common.js"></script>
+<script src="config.js?v=3"></script>
+<script src="common.js?v=3"></script>
 <script>
-const {Store,esc,hhmm,today,fresh,DEF_SET,ls,ss,AUTH,PASS_HASH,sha256,buildText,speak,voices}=PQ;
+const {Store,esc,hhmm,today,fresh,DEF_SET,ls,ss,AUTH,verifyPass,buildText,speak,voices}=PQ;
 const $=s=>document.querySelector(s);
 const S=()=>Store.S;
 const normQ=s=>String(s).trim().toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,8);
 const waitTxt=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?'เพิ่งมาถึง':'รอ '+m+' นาที'};
 let tt;function toast(msg,err){const el=$('#toast');el.textContent=msg;el.className='toast show'+(err?' err':'');clearTimeout(tt);tt=setTimeout(()=>el.className='toast',2600)}
-PQ.onError=m=>toast('⚠️ '+(m==='unauthorized'?'รหัสไม่ถูกต้อง กรุณาเข้าสู่ระบบใหม่':m),true);
+PQ.onError=m=>{if(m==='unauthorized'){ss(AUTH,null);alert('รหัสเข้าใช้ถูกเปลี่ยน/ไม่ถูกต้อง กรุณาเข้าสู่ระบบใหม่');location.reload()}else toast('⚠️ '+m,true)};
 
 /* ---------- login ---------- */
-async function doLogin(e){e.preventDefault();const h=await sha256($('#lgPass').value.trim());
-  if(h&&h===PASS_HASH){ss(AUTH,h);$('#login').classList.add('hide');start()}
-  else{$('#lgErr').textContent=h===null?'เบราว์เซอร์ไม่รองรับ กรุณาเปิดผ่าน https':'รหัสไม่ถูกต้อง';const c=$('.lg-card');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');$('#lgPass').select()}}
+async function doLogin(e){e.preventDefault();const p=$('#lgPass').value.trim(),btn=$('#lgForm button');
+  btn.disabled=true;btn.textContent='กำลังตรวจสอบ…';$('#lgErr').textContent='';
+  const r=await verifyPass(p);btn.disabled=false;btn.textContent='เข้าสู่ระบบ';
+  if(r==='ok'){ss(AUTH,p);$('#login').classList.add('hide');start()}
+  else{$('#lgErr').textContent={bad:'รหัสไม่ถูกต้อง',offline:'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ต',nocrypto:'เบราว์เซอร์ไม่รองรับ กรุณาเปิดผ่าน https'}[r];
+    const c=$('.lg-card');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');$('#lgPass').select()}}
 $('#lgForm').addEventListener('submit',doLogin);
 $('#btnLogout').onclick=()=>{ss(AUTH,null);location.reload()};
 
@@ -358,7 +361,14 @@ async function start(){
   render();setInterval(conn,3000);setInterval(render,30000);
   $('#qInput').focus();
 }
-if(ss(AUTH)===PASS_HASH){$('#login').classList.add('hide');start()}
+/* เปิดแท็บเดิมซ้ำ (F5) ไม่ต้องใส่รหัสใหม่ — โหมดออนไลน์เซิร์ฟเวอร์ตรวจรหัสทุกครั้งที่บันทึกอยู่แล้ว */
+if(ss(AUTH)){if(Store.mode==='cloud'){$('#login').classList.add('hide');start()}else verifyPass(ss(AUTH)).then(r=>{if(r==='ok'){$('#login').classList.add('hide');start()}})}
+
+/* เปิดหน้าค้างข้ามคืน → พอเปลี่ยนวันถามล้างคิว (ครั้งเดียว) */
+let askedDay=today();
+setInterval(()=>{if(!started)return;const d=today();if(d===askedDay)return;askedDay=d;const s=S();
+  if(s.date===d)return;const has=s.waiting.length||s.done.length||s.missed.length||Object.values(s.serving).some(Boolean);
+  if(has&&confirm('ขึ้นวันใหม่แล้ว ('+d+')\nต้องการล้างคิวของเมื่อวานหรือไม่?'))newDay();else Store.mutate(x=>{x.date=d})},60000);
 </script>
 </body>
 </html>

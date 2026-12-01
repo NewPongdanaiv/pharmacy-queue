@@ -136,8 +136,8 @@ footer{display:flex;align-items:center;background:#05141a;border-top:1px solid v
   </div>
 </div>
 
-<script src="config.js"></script>
-<script src="common.js"></script>
+<script src="config.js?v=3"></script>
+<script src="common.js?v=3"></script>
 <script>
 const {Store,esc,buildText,speak,chime,thaiVoices}=PQ;
 const $=s=>document.querySelector(s);
@@ -153,8 +153,9 @@ function render(s){
   const st=s.settings;
   $('#hName').textContent=st.hospital;$('#hDept').textContent=st.dept||'ห้องจ่ายยา';
   /* hero = latest call still being served */
-  const last=s.calls[s.calls.length-1];
-  const live=last&&s.serving[last.c]&&s.serving[last.c].q===last.q;
+  /* คิวที่เรียกล่าสุดที่ยังอยู่ที่ช่อง (ถ้าช่องล่าสุดกดรับยาแล้ว จะแสดงคิวก่อนหน้าที่ยังเรียกอยู่) */
+  let last=null;for(let i=s.calls.length-1;i>=0;i--){const x=s.calls[i];if(s.serving[x.c]&&s.serving[x.c].q===x.q){last=x;break}}
+  const live=!!last;
   const hero=$('#hero');
   if(live){hero.classList.remove('idle');$('#heroLbl').textContent='ขอเชิญหมายเลข';$('#heroNum').textContent=last.q;$('#heroCtr').textContent='รับยาที่ช่อง '+last.c}
   else{hero.classList.add('idle');$('#heroLbl').textContent=s.waiting.length?'กรุณารอเรียกหมายเลข':'ยินดีให้บริการ';$('#heroNum').textContent='รอเรียกคิว'}
@@ -203,7 +204,12 @@ async function play(){
 
 function voiceCheck(){const ok=thaiVoices().length>0;$('#voiceWarn').innerHTML=ok?'':'<span class="warn">⚠️ ไม่พบเสียงภาษาไทยในเครื่องนี้ — แนะนำเปิดด้วย Microsoft Edge (มีเสียงภาษาไทยในตัว)</span>'}
 if('speechSynthesis' in window){speechSynthesis.onvoiceschanged=voiceCheck;setTimeout(voiceCheck,800)}
-$('#start').onclick=()=>{audioOn=true;$('#start').classList.add('hide');chime();
+/* กันจอดับ/พักหน้าจอ ขณะเปิดจอแสดงคิว */
+let wl=null;async function wake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible')wl=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
+/* ?autostart=1 สำหรับเครื่องทีวีที่ตั้ง Edge ให้เล่นเสียงอัตโนมัติ (ดู README) */
+if(new URLSearchParams(location.search).get('autostart')==='1'){audioOn=true;$('#start').classList.add('hide');wake()}
+$('#start').onclick=()=>{audioOn=true;$('#start').classList.add('hide');chime();wake();
   try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}
   if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})};
 $('#btnFs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});
