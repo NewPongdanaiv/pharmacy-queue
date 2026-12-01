@@ -15,16 +15,27 @@
   function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { return null; } }
 
   const DEF_SET = {
-    hospital: 'โรงพยาบาลเขวาสินรินทร์', dept: 'ห้องจ่ายยาผู้ป่วยนอก', counters: 3, repeat: 2, rate: 0.9, voice: '',
+    hospital: 'โรงพยาบาลเขวาสินรินทร์', dept: 'ห้องจ่ายยาผู้ป่วยนอก', counters: 3, open: [1, 2, 3], cstat: {}, repeat: 2, rate: 0.9, voice: '',
     suffix: 'ค่ะ', digit: false, chime: true, waitShow: 15,
     marquee: 'กรุณาตรวจสอบชื่อ-นามสกุล และจำนวนยาให้ถูกต้องก่อนออกจากห้องยา  •  หากมีข้อสงสัยเรื่องการใช้ยา สอบถามเภสัชกรได้ทุกช่อง  •  ผู้ที่ถูกเรียกแล้วแต่ไม่อยู่ กรุณาติดต่อเจ้าหน้าที่ห้องยา'
   };
+  /* ช่องที่เปิดใช้งาน เช่น [2,4] (ข้อมูลเก่าที่มีแค่ counters:3 → [1,2,3]) */
+  function openCounters(st) {
+    let a = Array.isArray(st && st.open) ? st.open.map(Number).filter(n => n >= 1 && n <= 9) : [];
+    if (!a.length) { const n = Math.min(9, Math.max(1, +(st && st.counters) || 3)); for (let i = 1; i <= n; i++) a.push(i); }
+    return [...new Set(a)].sort((x, y) => x - y);
+  }
+  /* สถานะช่อง */
+  const CSTAT = { urgent: { t: 'จ่ายยาด่วน/ฉุกเฉิน', i: '🚨' }, ipd: { t: 'จ่ายยาผู้ป่วยใน', i: '🏥' } };
   const fresh = seq => ({ date: today(), settings: clone(DEF_SET), waiting: [], serving: {}, missed: [], done: [], doneCount: 0, calls: [], seq: seq || 0 });
   function normalize(s) {
     if (!s || typeof s !== 'object') return fresh();
     const o = fresh(s.seq);
     o.date = s.date || o.date;
     o.settings = Object.assign(clone(DEF_SET), s.settings || {});
+    o.settings.open = openCounters(o.settings); o.settings.counters = Math.max.apply(null, o.settings.open);
+    const cs = o.settings.cstat && typeof o.settings.cstat === 'object' ? o.settings.cstat : {}; o.settings.cstat = {};
+    Object.keys(cs).forEach(k => { if (CSTAT[cs[k]]) o.settings.cstat[k] = cs[k]; });
     ['waiting', 'missed', 'done', 'calls'].forEach(k => { o[k] = Array.isArray(s[k]) ? s[k].slice(-LIM[k]) : []; });
     o.serving = s.serving && typeof s.serving === 'object' ? s.serving : {};
     o.doneCount = Math.max(+s.doneCount || 0, o.done.length);
@@ -166,5 +177,5 @@
     }
   };
 
-  window.PQ = { CFG, AUTH, api, auth, setAuth, LIM, pad, esc, today, hhmm, clone, ls, ss, DEF_SET, fresh, normalize, TD, thaiNum, spokenQ, buildText, voices, thaiVoices, pickVoice, speak, chime, Store };
+  window.PQ = { CFG, AUTH, openCounters, CSTAT, api, auth, setAuth, LIM, pad, esc, today, hhmm, clone, ls, ss, DEF_SET, fresh, normalize, TD, thaiNum, spokenQ, buildText, voices, thaiVoices, pickVoice, speak, chime, Store };
 })();

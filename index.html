@@ -9,6 +9,7 @@
 <style>
 :root{--bg:#eef4f6;--card:#fff;--ink:#12303a;--muted:#6a828b;--line:#e1eaee;--pri:#0c9488;--pri-d:#0a7a70;--pri-l:#e3f5f2;--amber:#f59e0b;--amber-l:#fff6e0;--red:#e5484d;--red-l:#fdecec;--green:#16a34a;--green-l:#e6f6ec;--shadow:0 1px 2px rgba(16,48,58,.06),0 6px 20px rgba(16,48,58,.06);--r:16px}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;font-family:'Sarabun',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
 h1,h2,.qn,.cq,.btn,.mini,.stat b,.badge{font-family:'Prompt',sans-serif}
 .top{display:flex;align-items:center;gap:18px;padding:14px 24px;background:linear-gradient(120deg,#0b6f68,#0c9488 60%,#14b8a6);color:#fff;flex-wrap:wrap}
@@ -69,6 +70,25 @@ main.grid{display:grid;grid-template-columns:minmax(330px,390px) 1fr;gap:18px;pa
 .counter:not(.busy) .cq{color:#c6d4d8}
 .cmeta{text-align:center;font-size:12.5px;color:var(--muted);min-height:18px}
 .btn.big{padding:12px;font-size:16px}
+.counter.st-urgent{border-color:#fca5a5;background:linear-gradient(180deg,#fff5f5,#fff 40%)}
+.counter.st-urgent::before{background:linear-gradient(90deg,#ef4444,#f97316)!important}
+.counter.st-ipd{border-color:#a5b4fc;background:linear-gradient(180deg,#f3f4ff,#fff 40%)}
+.counter.st-ipd::before{background:linear-gradient(90deg,#6366f1,#8b5cf6)!important}
+.stbar{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#f1f5f6;border-radius:10px;padding:3px}
+.stbar button{font:500 12px Prompt;border:0;background:none;border-radius:8px;padding:6px 2px;cursor:pointer;color:var(--muted);white-space:nowrap}
+.stbar button:hover{color:var(--ink)}
+.stbar button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.stbar button.on.urgent{background:#ef4444;color:#fff}.stbar button.on.ipd{background:#6366f1;color:#fff}
+.sttag{font:600 12.5px Prompt;border-radius:8px;padding:5px 8px;text-align:center}
+.sttag.urgent{background:#fee2e2;color:#b91c1c}.sttag.ipd{background:#e0e7ff;color:#4338ca}
+.cbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px;color:var(--muted)}
+.cbar select{font:500 14px Prompt;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.cbar .hint{margin-left:auto;font-size:12.5px}
+.ochk{display:flex;gap:6px;flex-wrap:wrap}
+.ochk label{flex-direction:row!important;align-items:center;gap:0!important}
+.ochk input{display:none}
+.ochk span{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;border:1.5px solid var(--line);font:600 16px Prompt;color:var(--muted);cursor:pointer;background:#fff;user-select:none}
+.ochk input:checked+span{background:var(--pri);border-color:var(--pri);color:#fff}
 .row3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .row3 .btn{padding:8px 4px;font-size:13px}
 .btn.ok:hover:not(:disabled){border-color:var(--green);color:var(--green);background:var(--green-l)}
@@ -175,6 +195,11 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
   </section>
 
   <section class="col-right">
+    <div class="cbar">
+      <span>🖥️ เครื่องนี้แสดง</span>
+      <select id="mySel" title="เลือกช่องของเครื่องนี้ กันกดผิดช่อง (จำไว้เฉพาะเครื่องนี้)"></select>
+      <span class="hint" id="openHint"></span>
+    </div>
     <div id="counters" class="counters"></div>
     <div class="two">
       <div class="card">
@@ -202,7 +227,7 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
     <div class="fgrid">
       <label>ชื่อโรงพยาบาล<input name="hospital"></label>
       <label>ชื่อหน่วยงาน / ห้องยา<input name="dept"></label>
-      <label>จำนวนช่องจ่ายยา (1–9)<input type="number" name="counters" min="1" max="9"></label>
+      <label class="full">ช่องจ่ายยาที่เปิดใช้งาน (เลือกได้หลายช่อง)<div class="ochk" id="openChk"></div></label>
       <label>จำนวนครั้งที่ประกาศต่อการเรียก
         <select name="repeat"><option value="1">1 ครั้ง</option><option value="2">2 ครั้ง</option><option value="3">3 ครั้ง</option></select></label>
       <label>เสียงพูด (ของเครื่องจอแสดงผล)<select name="voice"></select></label>
@@ -264,8 +289,8 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
   </div>
 </dialog>
 
-<script src="config.js?v=4"></script>
-<script src="common.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="common.js?v=5"></script>
 <script>
 const {Store,esc,hhmm,today,fresh,DEF_SET,ls,ss,api,auth,setAuth,buildText,speak,voices}=PQ;
 const $=s=>document.querySelector(s);
@@ -373,10 +398,14 @@ function callNext(c){if(!guard('c'+c))return;if(!S().waiting.length)return toast
     if(r.q!==q)toast(r.q?'คิว '+q+' ถูกเรียกจากเครื่องอื่นแล้ว → ช่อง '+c+' ได้คิว '+r.q+' แทน':'คิวรอหมดแล้ว (เครื่องอื่นเรียกไปแล้ว)',true)});
   pulse(c);toast('📢 เรียกคิว '+q+' → ช่อง '+c)}
 function pulse(c){setTimeout(()=>{const el=document.querySelector('.counter[data-c="'+c+'"]');if(el){el.classList.remove('pulse');void el.offsetWidth;el.classList.add('pulse')}},30)}
-const cbtns=q=>{let h='';for(let c=1;c<=S().settings.counters;c++)h+=`<button class="mini call" data-act="call" data-q="${esc(q)}" data-c="${c}" title="เรียกที่ช่อง ${c}">ช่อง ${c}</button>`;return h};
+/* ช่องที่เครื่องนี้แสดง: ช่องที่เปิด ∩ ช่องที่เลือกไว้ของเครื่องนี้ */
+const MYKEY='pharmq_mycounter';
+const myCounter=()=>+(ls(MYKEY)||0);
+function visCounters(){const open=PQ.openCounters(S().settings),m=myCounter();return m&&open.includes(m)?[m]:open}
+const cbtns=q=>{let h='';for(const c of visCounters())h+=`<button class="mini call" data-act="call" data-q="${esc(q)}" data-c="${c}" title="เรียกที่ช่อง ${c}">ช่อง ${c}</button>`;return h};
 
 function render(){
-  const s=S(),st=s.settings,N=st.counters;
+  const s=S(),st=s.settings,open=PQ.openCounters(st),cst=st.cstat||{};
   $('#hName').textContent=st.hospital+' · '+st.dept;
   $('#stW').textContent=$('#wCount').textContent=s.waiting.length;
   $('#stD').textContent=s.doneCount;$('#dCount').textContent=s.doneCount;
@@ -385,9 +414,11 @@ function render(){
   $('#waitList').innerHTML=s.waiting.length?s.waiting.map((x,i)=>`<li class="qi"><span class="ord">${i+1}</span><span class="qn">${esc(x.q)}</span><span class="meta">${hhmm(x.t)}<br>${waitTxt(x.t)}</span><div class="acts">${cbtns(x.q)}${i?`<button class="mini" data-act="top" data-q="${esc(x.q)}" title="เลื่อนเป็นคิวแรก">⤒</button>`:''}<button class="mini x" data-act="delw" data-q="${esc(x.q)}" title="ลบคิว">✕</button></div></li>`).join(''):'<li class="empty">ยังไม่มีคิวรอ — พิมพ์เลขคิวด้านบน</li>';
 
   let h='';const nextQ=s.waiting[0]?s.waiting[0].q:null;
-  for(let c=1;c<=N;c++){const v=s.serving[c];
-    h+=`<div class="counter ${v?'busy':''}" data-c="${c}">
+  for(const c of visCounters()){const v=s.serving[c],k=cst[c]||'';
+    h+=`<div class="counter ${v?'busy':''} ${k?'st-'+k:''}" data-c="${c}">
       <div class="ch"><span class="lbl">ช่อง<b>${c}</b></span><span class="tag">${v?'กำลังเรียก':'ว่าง'}</span></div>
+      <div class="stbar"><button data-act="stat" data-c="${c}" data-v="" class="${k?'':'on'}">ปกติ</button><button data-act="stat" data-c="${c}" data-v="urgent" class="urgent ${k==='urgent'?'on':''}">🚨 ด่วน/ฉุกเฉิน</button><button data-act="stat" data-c="${c}" data-v="ipd" class="ipd ${k==='ipd'?'on':''}">🏥 ผู้ป่วยใน</button></div>
+      ${k?`<div class="sttag ${k}">${PQ.CSTAT[k].i} กำลัง${PQ.CSTAT[k].t} — แสดงบนจอทีวี</div>`:''}
       <div class="cq">${v?esc(v.q):'—'}</div>
       <div class="cmeta">${v?'เรียกเมื่อ '+hhmm(v.t)+' · '+(v.n||1)+' ครั้ง'+(v.u?' · '+esc(v.u):''):'ยังไม่มีคิว'}</div>
       <button class="btn pri big" data-act="next" data-c="${c}" ${nextQ?'':'disabled'}>📢 เรียกคิวถัดไป${nextQ?' ('+esc(nextQ)+')':''}</button>
@@ -397,6 +428,9 @@ function render(){
         <button class="btn no" data-act="noshow" data-c="${c}" ${v?'':'disabled'}>✗ ไม่มา</button>
       </div></div>`}
   $('#counters').innerHTML=h;
+  const m=myCounter(),opts=['<option value="0">ทุกช่องที่เปิด ('+open.join(', ')+')</option>'].concat(open.map(c=>`<option value="${c}">เฉพาะช่อง ${c}</option>`));
+  const sel=$('#mySel'),html=opts.join('');if(sel.dataset.h!==html){sel.innerHTML=html;sel.dataset.h=html}sel.value=String(open.includes(m)?m:0);
+  $('#openHint').textContent='ช่องที่เปิดวันนี้: '+open.join(', ')+(isAdmin()?' (แก้ได้ที่ ⚙️ ตั้งค่า)':'');
 
   $('#missList').innerHTML=s.missed.length?s.missed.slice().reverse().map(x=>`<li class="qi"><span class="qn">${esc(x.q)}</span><span class="meta">ช่อง ${x.c} · ${hhmm(x.t)}</span><div class="acts">${cbtns(x.q)}<button class="mini" data-act="backw" data-q="${esc(x.q)}" title="คืนเข้าคิวรอ (ลำดับแรก)">↩ รอ</button><button class="mini x" data-act="delm" data-q="${esc(x.q)}" title="ลบ">✕</button></div></li>`).join(''):'<li class="empty">ไม่มี</li>';
 
@@ -415,6 +449,8 @@ document.addEventListener('click',e=>{
   const a=b.dataset.act,q=b.dataset.q,c=b.dataset.c,t=Date.now(),cur=c&&S().serving[c];
   switch(a){
     case'call':callQ(q,c);break;
+    case'stat':{const v=b.dataset.v;Store.mutate(s=>{const cs=Object.assign({},s.settings.cstat||{});if(v)cs[c]=v;else delete cs[c];s.settings.cstat=cs});
+      toast(v?'ช่อง '+c+': '+PQ.CSTAT[v].i+' กำลัง'+PQ.CSTAT[v].t:'ช่อง '+c+': กลับเป็นปกติ');break}
     case'next':callNext(c);break;
     case'top':Store.mutate(s=>{const i=s.waiting.findIndex(x=>x.q===q);if(i>0)s.waiting.unshift(s.waiting.splice(i,1)[0])});break;
     case'delw':Store.mutate(s=>{s.waiting=s.waiting.filter(x=>x.q!==q)});toast('ลบคิว '+q);break;
@@ -428,7 +464,8 @@ document.addEventListener('click',e=>{
 });
 $('#addForm').addEventListener('submit',e=>{e.preventDefault();addQueues($('#qInput').value);$('#qInput').value='';$('#qInput').focus()});
 $('#qInput').addEventListener('keydown',e=>{if(e.key==='Escape')e.target.value=''});
-document.addEventListener('keydown',e=>{if(e.altKey&&/^[1-9]$/.test(e.key)&&+e.key<=S().settings.counters){e.preventDefault();callNext(e.key)}});
+document.addEventListener('keydown',e=>{if(e.altKey&&/^[1-9]$/.test(e.key)&&visCounters().includes(+e.key)){e.preventDefault();callNext(e.key)}});
+$('#mySel').onchange=e=>{ls(MYKEY,e.target.value);render();toast(+e.target.value?'เครื่องนี้แสดงเฉพาะช่อง '+e.target.value:'เครื่องนี้แสดงทุกช่องที่เปิด')};
 $('#btnDisplay').onclick=()=>window.open('display.html','pharmq_display');
 $('#btnNewDay').onclick=()=>{if(confirm('ล้างคิวทั้งหมดเพื่อเริ่มวันใหม่?\n(การตั้งค่าจะยังคงอยู่)'))newDay()};
 function newDay(){Store.mutate(s=>{const n=fresh(s.seq);n.settings=s.settings;Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,n)});toast('เริ่มวันใหม่แล้ว')}
@@ -440,14 +477,21 @@ function fillVoices(sel){const v=voices();const th=v.filter(x=>/^th/i.test(x.lan
   if(sel&&![...F.voice.options].some(o=>o.value===sel))F.voice.insertAdjacentHTML('beforeend',`<option>${esc(sel)}</option>`);
   F.voice.value=sel||''}
 if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>fillVoices(F.voice.value||S().settings.voice);
-function formSet(){return{hospital:F.hospital.value.trim()||DEF_SET.hospital,dept:F.dept.value.trim(),counters:Math.min(9,Math.max(1,parseInt(F.counters.value)||1)),repeat:+F.repeat.value,voice:F.voice.value,rate:+F.rate.value,suffix:F.suffix.value,digit:F.digit.value==='1',chime:F.chime.checked,waitShow:Math.min(40,Math.max(4,parseInt(F.waitShow.value)||15)),marquee:F.marquee.value}}
-$('#btnSettings').onclick=()=>{const s=S().settings;['hospital','dept','counters','repeat','rate','suffix','waitShow','marquee'].forEach(k=>F[k].value=s[k]);F.digit.value=s.digit?'1':'0';F.chime.checked=s.chime;fillVoices(s.voice);$('#rateV').textContent=(+s.rate).toFixed(2);
+function formSet(){return{hospital:F.hospital.value.trim()||DEF_SET.hospital,dept:F.dept.value.trim(),open:[...F.querySelectorAll('#openChk input:checked')].map(x=>+x.value),repeat:+F.repeat.value,voice:F.voice.value,rate:+F.rate.value,suffix:F.suffix.value,digit:F.digit.value==='1',chime:F.chime.checked,waitShow:Math.min(40,Math.max(4,parseInt(F.waitShow.value)||15)),marquee:F.marquee.value}}
+$('#btnSettings').onclick=()=>{const s=S().settings,op=PQ.openCounters(s);
+  $('#openChk').innerHTML=[1,2,3,4,5,6,7,8,9].map(c=>`<label><input type="checkbox" value="${c}" ${op.includes(c)?'checked':''}><span>${c}</span></label>`).join('');
+  ['hospital','dept','repeat','rate','suffix','waitShow','marquee'].forEach(k=>F[k].value=s[k]);F.digit.value=s.digit?'1':'0';F.chime.checked=s.chime;fillVoices(s.voice);$('#rateV').textContent=(+s.rate).toFixed(2);
   $('#modeNote').textContent=Store.mode==='cloud'?'โหมดออนไลน์: ข้อมูลซิงค์ผ่าน Google Apps Script — ทุกเครื่องเห็นข้อมูลเดียวกัน':'โหมดเครื่องเดียว: หน้าลงข้อมูลและจอแสดงคิวต้องเปิดบนคอมเครื่องเดียวกัน (เบราว์เซอร์เดียวกัน) — หากต้องการเชื่อมข้ามเครื่อง ใส่ URL Google Apps Script ใน config.js';
   $('#dlg').showModal()};
 F.rate.oninput=()=>$('#rateV').textContent=(+F.rate.value).toFixed(2);
 $('#testVoice').onclick=()=>{const s=formSet();'speechSynthesis' in window&&speechSynthesis.cancel();speak(buildText('15',1,s),s)};
 $('#dlg').addEventListener('close',()=>{if($('#dlg').returnValue!=='ok')return;const ns=formSet(),t=Date.now();
-  Store.mutate(s=>{for(const k in s.serving){if(+k>ns.counters&&s.serving[k]){s.waiting.unshift({q:s.serving[k].q,t});s.serving[k]=null}}s.settings=ns});toast('บันทึกการตั้งค่าแล้ว')});
+  if(!ns.open.length){toast('ต้องเปิดอย่างน้อย 1 ช่อง — ไม่ได้บันทึก',true);return}
+  ns.counters=Math.max(...ns.open);
+  Store.mutate(s=>{for(const k in s.serving){if(!ns.open.includes(+k)&&s.serving[k]){s.waiting.unshift({q:s.serving[k].q,t});s.serving[k]=null}}
+    const cs={};Object.entries((s.settings&&s.settings.cstat)||{}).forEach(([k,v])=>{if(ns.open.includes(+k))cs[k]=v});
+    s.settings=Object.assign(ns,{cstat:cs})});
+  toast('บันทึกการตั้งค่าแล้ว · ช่องที่เปิด: '+ns.open.join(', '))});
 
 /* ---------- start ---------- */
 let started=false;

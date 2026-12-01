@@ -40,6 +40,15 @@ main{flex:1;display:grid;grid-template-columns:1.25fr 1fr;gap:1.6vw;padding:1.6v
 .ctr-card .c{font-size:clamp(13px,1.3vw,26px);color:var(--muted)}
 .ctr-card .q{font-size:clamp(34px,4.6vw,92px);font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
 .ctr-card:not(.busy) .q{color:rgba(255,255,255,.18)}
+.ctr-card .st{margin-top:.6vh;font-size:clamp(12px,1.15vw,24px);font-weight:600;border-radius:.6vw;padding:.4vh .4vw;line-height:1.25}
+.ctr-card.st-urgent{background:linear-gradient(180deg,rgba(239,68,68,.32),rgba(239,68,68,.1));border-color:rgba(248,113,113,.7)}
+.ctr-card.st-urgent::before{background:linear-gradient(90deg,#ef4444,#f97316)!important}
+.ctr-card.st-urgent .st{background:#ef4444;color:#fff;animation:blink 1.6s ease-in-out infinite}
+.ctr-card.st-ipd{background:linear-gradient(180deg,rgba(99,102,241,.32),rgba(99,102,241,.1));border-color:rgba(165,180,252,.7)}
+.ctr-card.st-ipd::before{background:linear-gradient(90deg,#6366f1,#a78bfa)!important}
+.ctr-card.st-ipd .st{background:#6366f1;color:#fff}
+.ctr-card.stonly .q{font-size:clamp(20px,2.2vw,44px);color:#fff!important;line-height:1.2;padding:.6vh 0}
+@keyframes blink{50%{opacity:.6}}
 .ctr-card.new{animation:pop .8s ease-out}
 @keyframes pop{0%{transform:scale(1.08);background:#1d6b70}100%{transform:none}}
 .right{display:flex;flex-direction:column;gap:1.6vw;min-height:0}
@@ -136,8 +145,8 @@ footer{display:flex;align-items:center;background:#05141a;border-top:1px solid v
   </div>
 </div>
 
-<script src="config.js?v=4"></script>
-<script src="common.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="common.js?v=5"></script>
 <script>
 const {Store,esc,buildText,speak,chime,thaiVoices}=PQ;
 const $=s=>document.querySelector(s);
@@ -160,10 +169,12 @@ function render(s){
   if(live){hero.classList.remove('idle');$('#heroLbl').textContent='ขอเชิญหมายเลข';$('#heroNum').textContent=last.q;$('#heroCtr').textContent='รับยาที่ช่อง '+last.c}
   else{hero.classList.add('idle');$('#heroLbl').textContent=s.waiting.length?'กรุณารอเรียกหมายเลข':'ยินดีให้บริการ';$('#heroNum').textContent='รอเรียกคิว'}
   /* counters */
-  const N=st.counters;$('#ctrs').style.gridTemplateColumns=`repeat(${Math.min(N,5)},1fr)`;
-  let h='';for(let c=1;c<=N;c++){const v=s.serving[c];const nw=v&&(!prevServing[c]||prevServing[c]!==v.q);
+  const open=PQ.openCounters(st),cst=st.cstat||{};$('#ctrs').style.gridTemplateColumns=`repeat(${Math.min(open.length,5)},1fr)`;
+  let h='';for(const c of open){const v=s.serving[c];const nw=v&&(!prevServing[c]||prevServing[c]!==v.q);const k=cst[c],L=k&&PQ.CSTAT[k];
+    if(L){h+=v?`<div class="ctr-card busy st-${k} ${nw?'new':''}"><div class="c">ช่อง ${c}</div><div class="q">${esc(v.q)}</div><div class="st">${L.i} ${L.t}</div></div>`
+             :`<div class="ctr-card busy stonly st-${k}"><div class="c">ช่อง ${c}</div><div class="q">${L.i}<br>กำลัง${L.t}</div></div>`;continue}
     h+=`<div class="ctr-card ${v?'busy':''} ${nw?'new':''}"><div class="c">ช่อง ${c}</div><div class="q">${v?esc(v.q):'—'}</div></div>`}
-  $('#ctrs').innerHTML=h;prevServing={};for(let c=1;c<=N;c++)prevServing[c]=s.serving[c]?s.serving[c].q:null;
+  $('#ctrs').innerHTML=h;prevServing={};for(const c of open)prevServing[c]=s.serving[c]?s.serving[c].q:null;
   /* waiting */
   const ws=st.waitShow||15,cols=ws>20?6:5;$('#wgrid').style.setProperty('--wc',cols);
   const w=s.waiting;$('#wCnt').textContent=w.length?w.length+' คิว':'';
