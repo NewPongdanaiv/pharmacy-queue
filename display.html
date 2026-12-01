@@ -134,7 +134,7 @@ footer{display:flex;align-items:center;background:#05141a;border-top:1px solid v
 
 <div class="status"><span id="stNet"></span><button id="btnFs">⛶ เต็มจอ</button><button id="btnTest">🔊 ทดสอบ</button></div>
 
-<div id="pop"><div class="pop-card"><div class="t1">ขอเชิญหมายเลข</div><div class="t2" id="popNum">15</div><div class="t3" id="popCtr">ช่อง 1</div></div></div>
+<div id="pop"><div class="pop-card"><div class="t1">ขอเชิญหมายเลข</div><div class="t2" id="popNum">15</div><div class="t3" id="popCtr">รับยาช่อง 1</div></div></div>
 
 <div id="start">
   <div>
@@ -200,7 +200,7 @@ async function play(){
   if(playing)return;playing=true;
   while(queue.length){
     const x=queue.shift(),s=Store.S.settings;
-    $('#popNum').textContent=x.q;$('#popCtr').textContent='ช่อง '+x.c;$('#pop').classList.add('show');
+    $('#popNum').textContent=x.q;$('#popCtr').textContent='รับยาช่อง '+x.c;$('#pop').classList.add('show');
     $('#hero').classList.remove('flash');void $('#hero').offsetWidth;$('#hero').classList.add('flash');
     if(audioOn){
       if(s.chime)await chime();
