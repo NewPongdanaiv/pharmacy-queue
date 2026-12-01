@@ -15,7 +15,7 @@
   function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { return null; } }
 
   const DEF_SET = {
-    hospital: 'โรงพยาบาลเขวาสินรินทร์', dept: 'ห้องจ่ายยาผู้ป่วยนอก', counters: 3, open: [1, 2, 3], cstat: {}, repeat: 2, rate: 0.9, voice: '',
+    hospital: 'โรงพยาบาลเขวาสินรินทร์', dept: 'ห้องจ่ายยาผู้ป่วยนอก', counters: 3, open: [1, 2, 3], cstat: {}, repeat: 2, rate: 0.85, voice: '',
     suffix: 'ค่ะ', digit: false, chime: true, waitShow: 15,
     marquee: 'กรุณาตรวจสอบชื่อ-นามสกุล และจำนวนยาให้ถูกต้องก่อนออกจากห้องยา  •  หากมีข้อสงสัยเรื่องการใช้ยา สอบถามเภสัชกรได้ทุกช่อง  •  ผู้ที่ถูกเรียกแล้วแต่ไม่อยู่ กรุณาติดต่อเจ้าหน้าที่ห้องยา'
   };

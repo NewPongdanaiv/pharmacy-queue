@@ -242,6 +242,7 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
     </div>
     <div class="dlg-f">
       <button type="button" class="btn" id="testVoice">🔊 ทดสอบเสียง</button>
+      <button type="button" class="btn" id="resetDef" title="เสียง/การแสดงผล กลับค่าเริ่มต้น (ชื่อ รพ., ช่องที่เปิด, ข้อความวิ่ง ไม่เปลี่ยน)">↺ ค่าเริ่มต้น</button>
       <span></span>
       <button value="cancel" class="btn" formnovalidate>ยกเลิก</button>
       <button value="ok" class="btn pri">บันทึก</button>
@@ -289,8 +290,8 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
   </div>
 </dialog>
 
-<script src="config.js?v=5"></script>
-<script src="common.js?v=5"></script>
+<script src="config.js?v=6"></script>
+<script src="common.js?v=6"></script>
 <script>
 const {Store,esc,hhmm,today,fresh,DEF_SET,ls,ss,api,auth,setAuth,buildText,speak,voices}=PQ;
 const $=s=>document.querySelector(s);
@@ -483,6 +484,11 @@ $('#btnSettings').onclick=()=>{const s=S().settings,op=PQ.openCounters(s);
   ['hospital','dept','repeat','rate','suffix','waitShow','marquee'].forEach(k=>F[k].value=s[k]);F.digit.value=s.digit?'1':'0';F.chime.checked=s.chime;fillVoices(s.voice);$('#rateV').textContent=(+s.rate).toFixed(2);
   $('#modeNote').textContent=Store.mode==='cloud'?'โหมดออนไลน์: ข้อมูลซิงค์ผ่าน Google Apps Script — ทุกเครื่องเห็นข้อมูลเดียวกัน':'โหมดเครื่องเดียว: หน้าลงข้อมูลและจอแสดงคิวต้องเปิดบนคอมเครื่องเดียวกัน (เบราว์เซอร์เดียวกัน) — หากต้องการเชื่อมข้ามเครื่อง ใส่ URL Google Apps Script ใน config.js';
   $('#dlg').showModal()};
+/* ↺ ค่าเริ่มต้น: คืนค่าเสียง/การแสดงผลในฟอร์ม (ยังไม่บันทึกจนกด "บันทึก") */
+$('#resetDef').onclick=()=>{const d=DEF_SET;
+  F.repeat.value=d.repeat;F.rate.value=d.rate;$('#rateV').textContent=(+d.rate).toFixed(2);F.suffix.value=d.suffix;
+  F.digit.value=d.digit?'1':'0';F.chime.checked=d.chime;F.waitShow.value=d.waitShow;F.voice.value='';
+  toast('คืนค่าเริ่มต้นในฟอร์มแล้ว — กด “บันทึก” เพื่อใช้งาน')};
 F.rate.oninput=()=>$('#rateV').textContent=(+F.rate.value).toFixed(2);
 $('#testVoice').onclick=()=>{const s=formSet();'speechSynthesis' in window&&speechSynthesis.cancel();speak(buildText('15',1,s),s)};
 $('#dlg').addEventListener('close',()=>{if($('#dlg').returnValue!=='ok')return;const ns=formSet(),t=Date.now();
