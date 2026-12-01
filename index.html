@@ -41,7 +41,9 @@ main.grid{display:grid;grid-template-columns:minmax(330px,390px) 1fr;gap:18px;pa
 .input-card small{display:block;color:var(--muted);margin-top:8px;font-size:12.5px}
 .card-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .card-h h2{font-size:16px;font-weight:600;margin:0}
-.card-h .hr{display:flex;align-items:center;gap:6px}
+.card-h{flex-wrap:wrap;gap:8px}.card-h h2{white-space:nowrap}
+.card-h .hr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
+.mini{white-space:nowrap}
 .seg{display:inline-flex;background:#f1f5f6;border-radius:9px;padding:2px;gap:2px}
 .seg button{font:500 12px Prompt;border:0;background:none;border-radius:7px;padding:4px 9px;cursor:pointer;color:var(--muted);white-space:nowrap}
 .seg button:hover{color:var(--ink)}
@@ -98,6 +100,10 @@ main.grid{display:grid;grid-template-columns:minmax(330px,390px) 1fr;gap:18px;pa
 .entrybn{display:none;background:var(--amber-l);border:1px solid #fde3a8;color:#92400e;border-radius:12px;padding:8px 12px;font:500 13.5px Prompt}
 body.entry .entrybn{display:block}
 body.entry #btnNewDay{display:none}
+/* เครื่องจ่ายยา (เลือกเฉพาะช่อง): ซ่อนช่องลงคิว เหลือแค่คิวรอ + ปุ่มจ่ายยา */
+body.disp .input-card{display:none}
+body.disp.addopen .input-card{display:block}
+.addq{display:none}body.disp .addq{display:inline-block}
 .cbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px;color:var(--muted)}
 .cbar select{font:500 14px Prompt;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
 .cbar .hint{margin-left:auto;font-size:12.5px}
@@ -206,7 +212,7 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
       <small>พิมพ์หลายคิวพร้อมกันได้ คั่นด้วยเว้นวรรค เช่น <b>15 10 22</b> · กด <kbd>Enter</kbd> เพื่อเพิ่ม · คิวขึ้นจอแสดงผลทันที</small>
     </div>
     <div class="card">
-      <div class="card-h"><h2>⏳ คิวที่รอรับยา</h2><span class="hr"><span class="badge" id="wCount">0</span><span class="seg" data-seg="w"><button data-col="w" data-lv="0" title="แสดงทั้งหมด">ทั้งหมด</button><button data-col="w" data-lv="1" title="แสดง 3 คิวแรก">3 คิว</button><button data-col="w" data-lv="2" title="ซ่อนรายการ">ซ่อน</button></span></span></div>
+      <div class="card-h"><h2>⏳ คิวที่รอรับยา</h2><span class="hr"><button class="mini addq" id="addQ" title="เปิดช่องลงคิวชั่วคราว">➕ ลงคิว</button><span class="badge" id="wCount">0</span><span class="seg" data-seg="w"><button data-col="w" data-lv="0" title="แสดงทั้งหมด">ทั้งหมด</button><button data-col="w" data-lv="1" title="แสดง 3 คิวแรก">3 คิว</button><button data-col="w" data-lv="2" title="ซ่อนรายการ">ซ่อน</button></span></span></div>
       <ol id="waitList" class="qlist"></ol>
     </div>
   </section>
@@ -431,6 +437,8 @@ const entryMode=()=>ls(MYKEY)==='entry';   /* โหมดลงคิวอย�
 function visCounters(){if(entryMode())return[];const open=PQ.openCounters(S().settings),m=myCounter();return m&&open.includes(m)?[m]:open}
 const cbtns=q=>{let h='';for(const c of visCounters())h+=`<button class="mini call" data-act="call" data-q="${esc(q)}" data-c="${c}" title="เรียกที่ช่อง ${c}">ช่อง ${c}</button>`;return h};
 
+$('#addQ').onclick=()=>{const o=document.body.classList.toggle('addopen');render();if(o)$('#qInput').focus()};
+
 /* ย่อรายการ: แสดงแค่ 3 แถวแรก (จำไว้เฉพาะเครื่องนี้) */
 /* 3 ระดับ: 0 = แสดงทั้งหมด · 1 = 3 แถวแรก · 2 = ซ่อน (ปุ่มแยก 3 ปุ่ม) */
 const COLN=3;
@@ -466,6 +474,8 @@ function render(){
         <button class="btn no" data-act="noshow" data-c="${c}" ${v?'':'disabled'}>✗ ไม่มา</button>
       </div></div>`}
   const EM=entryMode();document.body.classList.toggle('entry',EM);
+  const DM=!EM&&open.includes(myCounter());document.body.classList.toggle('disp',DM);if(!DM)document.body.classList.remove('addopen');
+  $('#addQ').textContent=document.body.classList.contains('addopen')?'✕ ปิดช่องลงคิว':'➕ ลงคิว';
   if(EM){h='<div class="ro" style="grid-column:1/-1">'+open.map(c=>{const v=s.serving[c],k=cst[c];return`<div><small>ช่อง ${c}</small><b>${v?esc(v.q):'—'}</b>${k?`<div class="s ${k}">${PQ.CSTAT[k].i} ${PQ.CSTAT[k].t}</div>`:''}</div>`}).join('')+'</div>'}
   $('#counters').innerHTML=h;
   const m=myCounter(),opts=['<option value="0">ทุกช่องที่เปิด ('+open.join(', ')+')</option>'].concat(open.map(c=>`<option value="${c}">เฉพาะช่อง ${c}</option>`),['<option value="entry">📝 ลงคิวอย่างเดียว (ไม่มีปุ่มจ่ายยา)</option>']);
