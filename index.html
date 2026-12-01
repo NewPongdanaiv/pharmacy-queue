@@ -463,7 +463,7 @@ async function start(){
 }
 /* โหมดเครื่องเดียว: ไม่มีระบบผู้ใช้ · ออนไลน์: F5 แท็บเดิมไม่ต้องล็อกอินใหม่ (เช็ก token กับเซิร์ฟเวอร์) */
 if(Store.mode==='local')enter({user:'local',name:'',role:'admin'});
-else{const a=auth();if(a.token)api('me').then(r=>{if(r.ok)enter(Object.assign(a,{name:r.name,role:r.role}));else setAuth(null)}).catch(()=>enter(a))}
+else{const a=auth();if(a.token)api('me').then(r=>{if(r.ok){enter(Object.assign(a,{name:r.name,role:r.role}));if(r.mustChange)openPass(true)}else setAuth(null)}).catch(()=>enter(a))}
 
 /* เปิดหน้าค้างข้ามคืน → พอเปลี่ยนวันถามล้างคิว (ครั้งเดียว) */
 let askedDay=today();

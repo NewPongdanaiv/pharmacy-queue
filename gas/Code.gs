@@ -13,7 +13,7 @@
 
 const SEED_USER = '49388', SEED_PASS = '1234', SEED_NAME = 'ผู้ดูแลระบบ';
 const PARTS = ['meta', 'settings', 'waiting', 'serving', 'missed', 'done', 'calls'];
-const TOKEN_TTL = 21600;                 // 6 ชม. (ต่ออายุทุกครั้งที่ใช้งาน)
+const TOKEN_TTL = 12 * 3600 * 1000;     // ไม่ได้ใช้งานเกิน 12 ชม. → ต้องเข้าระบบใหม่
 const MAX_FAIL = 8, FAIL_WINDOW = 900;   // ใส่รหัสผิด 8 ครั้งใน 15 นาที → ล็อกชื่อนั้นชั่วคราว
 
 /* ======================= GET: ดึงสถานะคิว (สาธารณะ อ่านอย่างเดียว) ======================= */
@@ -36,8 +36,8 @@ function doPost(e) {
   const me = session_(b.token);
   if (!me) return json_({ ok: false, error: 'unauthorized' });
   switch (a) {
-    case 'me': return json_({ ok: true, user: me.u, name: me.name, role: me.role });
-    case 'logout': CacheService.getScriptCache().remove('tok_' + b.token); return json_({ ok: true });
+    case 'me': return json_({ ok: true, user: me.u, name: me.name, role: me.role, mustChange: me.mustChange });
+    case 'logout': editSess_(function (s) { delete s[b.token]; }); return json_({ ok: true });
     case 'set': return json_(setState_(b));
     case 'changePass': return json_(changePass_(me, b));
     case 'users': if (me.role !== 'admin') return json_({ ok: false, error: 'เฉพาะแอดมิน' }); return json_({ ok: true, users: listUsers_() });
@@ -82,22 +82,33 @@ function login_(b) {
     return { ok: false, error: 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง' };
   }
   cache.remove(fk);
-  const token = Utilities.getUuid() + Utilities.getUuid().slice(0, 8);
-  cache.put('tok_' + token, JSON.stringify({ u: user, name: u.name, role: u.role }), TOKEN_TTL);
+  const token = Utilities.getUuid() + Utilities.getUuid().slice(0, 8), now = Date.now();
+  editSess_(function (s) {
+    Object.keys(s).forEach(function (k) { if (s[k].exp < now) delete s[k]; });          // ล้างที่หมดอายุ
+    const keys = Object.keys(s).sort(function (x, y) { return s[x].exp - s[y].exp; });
+    while (keys.length >= 80) delete s[keys.shift()];                                   // เก็บไม่เกิน 80 เครื่อง
+    s[token] = { u: user, exp: now + TOKEN_TTL };
+  });
   return { ok: true, token: token, user: user, name: u.name, role: u.role, mustChange: !!u.mustChange };
 }
 
+/* session เก็บใน Script Properties (ไม่ใช้ Cache เพราะ Cache อาจถูกล้างเองกลางกะ → ผู้ใช้หลุดสุ่ม ๆ) */
+function getSess_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('sessions') || '{}'); } catch (x) { return {}; } }
+function editSess_(fn) {
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try { const s = getSess_(); fn(s); PropertiesService.getScriptProperties().setProperty('sessions', JSON.stringify(s)); }
+  finally { lock.releaseLock(); }
+}
 function session_(token) {
   if (!token) return null;
-  const cache = CacheService.getScriptCache();
-  const raw = cache.get('tok_' + token);
-  if (!raw) return null;
-  const s = JSON.parse(raw);
-  const u = getUsers_()[s.u];
-  if (!u || u.active === false) { cache.remove('tok_' + token); return null; }   // ถูกลบ/ปิดใช้ → หลุดทันที
-  s.role = u.role; s.name = u.name;
-  cache.put('tok_' + token, JSON.stringify(s), TOKEN_TTL);                       // ต่ออายุ
-  return s;
+  const rec = getSess_()[token], now = Date.now();
+  if (!rec || rec.exp < now) return null;
+  const u = getUsers_()[rec.u];
+  if (!u || u.active === false) return null;                                   // ถูกลบ/ปิดใช้ → หลุดทันที
+  if (rec.exp - now < TOKEN_TTL - 3600 * 1000) {                               // ต่ออายุ (เขียนไม่เกินชั่วโมงละครั้ง)
+    editSess_(function (s) { if (s[token]) s[token].exp = now + TOKEN_TTL; });
+  }
+  return { u: rec.u, name: u.name, role: u.role, mustChange: !!u.mustChange };
 }
 
 function changePass_(me, b) {
@@ -136,6 +147,7 @@ function saveUser_(me, b) {
     if (b.pass) { u.salt = Utilities.getUuid(); u.hash = hash_(String(b.pass), u.salt); u.mustChange = user !== me.u; }
     users[user] = u;
     putUsers_(users);
+    if (b.pass && user !== me.u) kickUser_(user);                              // ตั้งรหัสใหม่ให้ → เครื่องที่ค้างล็อกอินเดิมหลุด
     return { ok: true, users: listUsers_() };
   } finally { lock.releaseLock(); }
 }
@@ -148,8 +160,15 @@ function deleteUser_(me, b) {
     const users = getUsers_();
     delete users[user];
     putUsers_(users);
+    kickUser_(user);
     return { ok: true, users: listUsers_() };
   } finally { lock.releaseLock(); }
+}
+
+function kickUser_(user) {
+  const s = getSess_();
+  Object.keys(s).forEach(function (k) { if (s[k].u === user) delete s[k]; });
+  PropertiesService.getScriptProperties().setProperty('sessions', JSON.stringify(s));
 }
 
 /* ---------- สถานะคิว ---------- */
