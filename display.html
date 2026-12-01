@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>จอแสดงคิวรับยา</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#071a22;--bg2:#0b2630;--panel:#0f2f3a;--panel2:#123844;--line:rgba(255,255,255,.08);--ink:#f2fbfa;--muted:#8fb3b8;--teal:#2dd4bf;--teal2:#14b8a6;--amber:#fbbf24;--red:#fb7185;--red-d:#e11d48}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:'Prompt',system-ui,sans-serif;background:radial-gradient(1400px 700px at 0% 0%,#0f3b44 0%,transparent 55%),radial-gradient(1000px 600px at 100% 100%,#0c2f3d 0%,transparent 60%),var(--bg);color:var(--ink);overflow:hidden;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:1.2vw;padding:1.4vh 2vw;background:linear-gradient(90deg,rgba(20,184,166,.18),rgba(20,184,166,0));border-bottom:1px solid var(--line)}
+.logo{width:4.4vw;min-width:44px;aspect-ratio:1;border-radius:1vw;background:linear-gradient(135deg,var(--teal),#0e7490);display:grid;place-items:center;font-weight:800;font-size:clamp(22px,2.4vw,46px);box-shadow:0 8px 24px rgba(45,212,191,.25)}
+.hn{flex:1;min-width:0}
+.hn h1{margin:0;font-size:clamp(18px,2vw,40px);font-weight:600;line-height:1.15}
+.hn p{margin:.2vh 0 0;color:var(--muted);font-size:clamp(12px,1.1vw,22px)}
+.clock{text-align:right}
+.clock b{display:block;font-size:clamp(24px,3vw,60px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.clock span{color:var(--muted);font-size:clamp(11px,1vw,20px)}
+main{flex:1;display:grid;grid-template-columns:1.25fr 1fr;gap:1.6vw;padding:1.6vw 2vw;min-height:0}
+.panel{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:1.4vw;padding:1.4vw;display:flex;flex-direction:column;min-height:0;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.ph{display:flex;align-items:center;gap:.7vw;font-size:clamp(15px,1.5vw,30px);font-weight:600;margin-bottom:1.2vh}
+.ph .dot{width:.8vw;height:.8vw;min-width:9px;min-height:9px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 .35vw rgba(45,212,191,.2)}
+.ph .cnt{margin-left:auto;font-size:.8em;color:var(--muted);font-weight:500}
+.left{display:flex;flex-direction:column;gap:1.6vw;min-height:0}
+.hero{flex:1.25;position:relative;overflow:hidden;align-items:center;justify-content:center;text-align:center;background:radial-gradient(800px 400px at 50% 0%,rgba(45,212,191,.22),transparent 70%),linear-gradient(180deg,#114552,#0b2a34)}
+.hero .lbl{font-size:clamp(16px,1.9vw,38px);color:#bdeee7;font-weight:500;letter-spacing:.5px}
+.hero .num{font-size:clamp(90px,15vw,300px);font-weight:800;line-height:.95;margin:.6vh 0 1vh;background:linear-gradient(180deg,#fff,#a7f3e8);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
+.hero .ctr{display:inline-flex;align-items:center;gap:1vw;background:var(--amber);color:#3b2a00;font-weight:700;font-size:clamp(22px,2.8vw,56px);padding:.6vh 2vw;border-radius:999px;box-shadow:0 10px 30px rgba(251,191,36,.3)}
+.hero.idle .num{font-size:clamp(40px,5vw,96px);color:var(--muted);background:none;-webkit-text-fill-color:var(--muted)}
+.hero.idle .ctr{display:none}
+.hero.flash{animation:flash 1s ease-out 3}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(45,212,191,.7)}100%{box-shadow:0 0 0 2.4vw rgba(45,212,191,0)}}
+.ctrs{display:grid;gap:1vw}
+.ctr-card{background:var(--panel2);border:1px solid var(--line);border-radius:1vw;padding:1.2vh .8vw;text-align:center;position:relative;overflow:hidden}
+.ctr-card::before{content:'';position:absolute;inset:0 0 auto;height:4px;background:rgba(255,255,255,.12)}
+.ctr-card.busy::before{background:linear-gradient(90deg,var(--teal),var(--amber))}
+.ctr-card .c{font-size:clamp(13px,1.3vw,26px);color:var(--muted)}
+.ctr-card .q{font-size:clamp(34px,4.6vw,92px);font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
+.ctr-card:not(.busy) .q{color:rgba(255,255,255,.18)}
+.ctr-card.new{animation:pop .8s ease-out}
+@keyframes pop{0%{transform:scale(1.08);background:#1d6b70}100%{transform:none}}
+.right{display:flex;flex-direction:column;gap:1.6vw;min-height:0}
+.waitp{flex:1.6}
+.wgrid{display:grid;grid-template-columns:repeat(var(--wc,5),1fr);gap:.8vw;align-content:start;flex:1;min-height:0;overflow:hidden}
+.wt{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:.9vw;text-align:center;padding:1vh 0;font-size:clamp(22px,2.6vw,54px);font-weight:700;font-variant-numeric:tabular-nums;animation:in .4s ease-out}
+.wt:first-child{background:rgba(251,191,36,.14);border-color:rgba(251,191,36,.45);color:#fde68a}
+.wt.more{font-size:clamp(14px,1.4vw,28px);font-weight:500;color:var(--muted);display:grid;place-items:center}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.empty{color:var(--muted);font-size:clamp(14px,1.4vw,28px);grid-column:1/-1;text-align:center;padding:3vh 0}
+.missp{flex:1;border-color:rgba(251,113,133,.25);background:linear-gradient(180deg,rgba(225,29,72,.14),var(--bg2))}
+.missp .ph .dot{background:var(--red);box-shadow:0 0 0 .35vw rgba(251,113,133,.2)}
+.missp .note{font-size:clamp(12px,1.05vw,21px);color:#fecdd3;margin:-.6vh 0 1vh}
+.mgrid{display:flex;flex-wrap:wrap;gap:.7vw;align-content:flex-start;overflow:hidden;flex:1}
+.mt{background:rgba(251,113,133,.16);border:1px solid rgba(251,113,133,.4);color:#ffe4e6;border-radius:.8vw;padding:.5vh 1.2vw;font-size:clamp(20px,2.2vw,46px);font-weight:700;font-variant-numeric:tabular-nums}
+footer{display:flex;align-items:center;background:#05141a;border-top:1px solid var(--line);height:clamp(36px,5.4vh,64px);overflow:hidden}
+.ftag{background:var(--teal2);color:#022c28;font-weight:700;height:100%;display:grid;place-items:center;padding:0 1.6vw;font-size:clamp(13px,1.3vw,26px);flex:none}
+.mq{flex:1;overflow:hidden;white-space:nowrap;position:relative;height:100%}
+.mq span{position:absolute;top:50%;transform:translateY(-50%);left:100%;font-size:clamp(14px,1.45vw,29px);color:#d5f2ee;animation:mq linear infinite;padding-left:2vw}
+@keyframes mq{to{left:0;transform:translate(-100%,-50%)}}
+.credit{flex:none;color:#55777d;font-size:clamp(10px,.8vw,15px);padding:0 1.2vw}
+/* popup during announcement */
+#pop{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(3,14,18,.72);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .35s}
+#pop.show{opacity:1}
+.pop-card{background:linear-gradient(160deg,#0f766e,#115e59 50%,#0b3b44);border:2px solid rgba(255,255,255,.18);border-radius:3vw;padding:4vh 6vw;text-align:center;box-shadow:0 40px 120px rgba(0,0,0,.5),0 0 0 1vw rgba(45,212,191,.12);transform:scale(.9);transition:transform .45s cubic-bezier(.2,1.4,.4,1)}
+#pop.show .pop-card{transform:none}
+.pop-card .t1{font-size:clamp(22px,3vw,60px);color:#ccfbf1;font-weight:500}
+.pop-card .t2{font-size:clamp(120px,22vw,440px);font-weight:800;line-height:.95;color:#fff;text-shadow:0 10px 40px rgba(0,0,0,.35);font-variant-numeric:tabular-nums}
+.pop-card .t3{display:inline-block;margin-top:1vh;background:var(--amber);color:#3b2a00;font-weight:800;font-size:clamp(30px,4.6vw,92px);padding:.4vh 3vw;border-radius:999px}
+/* start overlay */
+#start{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:radial-gradient(900px 500px at 50% 30%,#115e59,#061820);cursor:pointer;text-align:center;padding:16px}
+#start.hide{display:none}
+#start .ic{font-size:clamp(56px,8vw,140px);animation:bob 2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-10px)}}
+#start h2{font-size:clamp(24px,3vw,56px);margin:1vh 0 .5vh}
+#start p{color:var(--muted);font-size:clamp(14px,1.4vw,26px);margin:.4vh 0;max-width:900px}
+#start .warn{color:var(--amber)}
+.status{position:fixed;right:1vw;bottom:calc(clamp(36px,5.4vh,64px) + .8vh);display:flex;gap:.6vw;z-index:30;opacity:.55;transition:.2s}
+.status:hover{opacity:1}
+.status button,.status span{font:500 clamp(11px,.85vw,16px) Prompt;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:.3vh .8vw;cursor:pointer}
+.status span{cursor:default}
+.status .off{color:var(--red)}
+@media(max-width:900px),(orientation:portrait){
+  body{overflow:auto}main{grid-template-columns:1fr}
+  .hero{min-height:38vh}.waitp{min-height:30vh}.missp{min-height:18vh}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">℞</div>
+  <div class="hn"><h1 id="hName">โรงพยาบาล</h1><p id="hDept">ห้องจ่ายยา</p></div>
+  <div class="clock"><b id="clk">--:--</b><span id="dte"></span></div>
+</header>
+
+<main>
+  <section class="left">
+    <div class="panel hero idle" id="hero">
+      <div class="lbl" id="heroLbl">ขอเชิญหมายเลข</div>
+      <div class="num" id="heroNum">รอเรียกคิว</div>
+      <div class="ctr" id="heroCtr">รับยาที่ช่อง 1</div>
+    </div>
+    <div class="ctrs" id="ctrs"></div>
+  </section>
+  <section class="right">
+    <div class="panel waitp">
+      <div class="ph"><i class="dot"></i>คิวที่กำลังรอรับยา<span class="cnt" id="wCnt"></span></div>
+      <div class="wgrid" id="wgrid"></div>
+    </div>
+    <div class="panel missp">
+      <div class="ph"><i class="dot"></i>เรียกแล้วไม่มารับยา<span class="cnt" id="mCnt"></span></div>
+      <div class="note">กรุณาติดต่อเจ้าหน้าที่ห้องยา</div>
+      <div class="mgrid" id="mgrid"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="ftag">ประกาศ</div>
+  <div class="mq"><span id="mq"></span></div>
+  <div class="credit">ภก.พงศ์ดนัย วินิจฉัย · กลุ่มงานเภสัชกรรมฯ รพ.เขวาสินรินทร์</div>
+</footer>
+
+<div class="status"><span id="stNet"></span><button id="btnFs">⛶ เต็มจอ</button><button id="btnTest">🔊 ทดสอบ</button></div>
+
+<div id="pop"><div class="pop-card"><div class="t1">ขอเชิญหมายเลข</div><div class="t2" id="popNum">15</div><div class="t3" id="popCtr">ช่อง 1</div></div></div>
+
+<div id="start">
+  <div>
+    <div class="ic">🔊</div>
+    <h2>แตะหน้าจอเพื่อเริ่มใช้งานจอแสดงคิว</h2>
+    <p>เบราว์เซอร์ต้องได้รับการแตะ/คลิก 1 ครั้งก่อน จึงจะเปิดเสียงประกาศเรียกคิวได้</p>
+    <p id="voiceWarn"></p>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+const {Store,esc,buildText,speak,chime,thaiVoices}=PQ;
+const $=s=>document.querySelector(s);
+const TH_DAY=['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'],TH_MON=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+function tick(){const d=new Date();$('#clk').textContent=PQ.pad(d.getHours())+':'+PQ.pad(d.getMinutes())+':'+PQ.pad(d.getSeconds());
+  $('#dte').textContent='วัน'+TH_DAY[d.getDay()]+'ที่ '+d.getDate()+' '+TH_MON[d.getMonth()]+' '+(d.getFullYear()+543)}
+setInterval(tick,1000);tick();
+
+let lastId=null,prevServing={},marqueeTxt='',audioOn=false;
+const queue=[];let playing=false;
+
+function render(s){
+  const st=s.settings;
+  $('#hName').textContent=st.hospital;$('#hDept').textContent=st.dept||'ห้องจ่ายยา';
+  /* hero = latest call still being served */
+  const last=s.calls[s.calls.length-1];
+  const live=last&&s.serving[last.c]&&s.serving[last.c].q===last.q;
+  const hero=$('#hero');
+  if(live){hero.classList.remove('idle');$('#heroLbl').textContent='ขอเชิญหมายเลข';$('#heroNum').textContent=last.q;$('#heroCtr').textContent='รับยาที่ช่อง '+last.c}
+  else{hero.classList.add('idle');$('#heroLbl').textContent=s.waiting.length?'กรุณารอเรียกหมายเลข':'ยินดีให้บริการ';$('#heroNum').textContent='รอเรียกคิว'}
+  /* counters */
+  const N=st.counters;$('#ctrs').style.gridTemplateColumns=`repeat(${Math.min(N,5)},1fr)`;
+  let h='';for(let c=1;c<=N;c++){const v=s.serving[c];const nw=v&&(!prevServing[c]||prevServing[c]!==v.q);
+    h+=`<div class="ctr-card ${v?'busy':''} ${nw?'new':''}"><div class="c">ช่อง ${c}</div><div class="q">${v?esc(v.q):'—'}</div></div>`}
+  $('#ctrs').innerHTML=h;prevServing={};for(let c=1;c<=N;c++)prevServing[c]=s.serving[c]?s.serving[c].q:null;
+  /* waiting */
+  const ws=st.waitShow||15,cols=ws>20?6:5;$('#wgrid').style.setProperty('--wc',cols);
+  const w=s.waiting;$('#wCnt').textContent=w.length?w.length+' คิว':'';
+  if(!w.length)$('#wgrid').innerHTML='<div class="empty">ไม่มีคิวรอ</div>';
+  else{const show=w.length>ws?w.slice(0,ws-1):w;$('#wgrid').innerHTML=show.map(x=>`<div class="wt">${esc(x.q)}</div>`).join('')+(w.length>ws?`<div class="wt more">+${w.length-show.length} คิว</div>`:'')}
+  /* missed */
+  const m=s.missed;$('#mCnt').textContent=m.length?m.length+' คิว':'';
+  $('#mgrid').innerHTML=m.length?m.slice(-24).map(x=>`<div class="mt">${esc(x.q)}</div>`).join(''):'<div class="empty">—</div>';
+  /* marquee */
+  if(st.marquee!==marqueeTxt){marqueeTxt=st.marquee;const el=$('#mq');el.textContent=marqueeTxt;el.style.animationDuration=Math.max(18,marqueeTxt.length*0.22)+'s'}
+  /* new calls → announce */
+  const maxId=s.calls.reduce((a,x)=>Math.max(a,x.id),0);
+  if(lastId===null||maxId<lastId){lastId=maxId}
+  else{s.calls.filter(x=>x.id>lastId).sort((a,b)=>a.id-b.id).forEach(x=>queue.push(x));lastId=maxId;play()}
+  net();
+}
+function net(){const el=$('#stNet');if(Store.mode==='local'){el.textContent='💻 เครื่องเดียว';el.className=''}else{el.textContent=Store.online?'☁️ ออนไลน์':'⚠️ ขาดการเชื่อมต่อ';el.className=Store.online?'':'off'}}
+
+async function play(){
+  if(playing)return;playing=true;
+  while(queue.length){
+    const x=queue.shift(),s=Store.S.settings;
+    $('#popNum').textContent=x.q;$('#popCtr').textContent='ช่อง '+x.c;$('#pop').classList.add('show');
+    $('#hero').classList.remove('flash');void $('#hero').offsetWidth;$('#hero').classList.add('flash');
+    if(audioOn){
+      if(s.chime)await chime();
+      const txt=buildText(x.q,x.c,s);
+      for(let i=0;i<(s.repeat||1);i++){await speak(txt,s);await new Promise(r=>setTimeout(r,500))}
+    }else await new Promise(r=>setTimeout(r,4000));
+    $('#pop').classList.remove('show');
+    await new Promise(r=>setTimeout(r,600));
+  }
+  playing=false;
+}
+
+function voiceCheck(){const ok=thaiVoices().length>0;$('#voiceWarn').innerHTML=ok?'':'<span class="warn">⚠️ ไม่พบเสียงภาษาไทยในเครื่องนี้ — แนะนำเปิดด้วย Microsoft Edge (มีเสียงภาษาไทยในตัว)</span>'}
+if('speechSynthesis' in window){speechSynthesis.onvoiceschanged=voiceCheck;setTimeout(voiceCheck,800)}
+$('#start').onclick=()=>{audioOn=true;$('#start').classList.add('hide');chime();
+  try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}
+  if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})};
+$('#btnFs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});
+$('#btnTest').onclick=()=>{audioOn=true;queue.push({q:'15',c:1});play()};
+/* keep Chrome speech engine awake */
+setInterval(()=>{if('speechSynthesis' in window&&!speechSynthesis.speaking)speechSynthesis.resume()},10000);
+
+Store.on(render);
+Store.init('display');
+setInterval(net,3000);
+</script>
+</body>
+</html>

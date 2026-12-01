@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>เรียกคิวรับยา · หน้าควบคุม</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef4f6;--card:#fff;--ink:#12303a;--muted:#6a828b;--line:#e1eaee;--pri:#0c9488;--pri-d:#0a7a70;--pri-l:#e3f5f2;--amber:#f59e0b;--amber-l:#fff6e0;--red:#e5484d;--red-l:#fdecec;--green:#16a34a;--green-l:#e6f6ec;--shadow:0 1px 2px rgba(16,48,58,.06),0 6px 20px rgba(16,48,58,.06);--r:16px}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Sarabun',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+h1,h2,.qn,.cq,.btn,.mini,.stat b,.badge{font-family:'Prompt',sans-serif}
+.top{display:flex;align-items:center;gap:18px;padding:14px 24px;background:linear-gradient(120deg,#0b6f68,#0c9488 60%,#14b8a6);color:#fff;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;flex:1;min-width:240px}
+.logo{width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.18);display:grid;place-items:center;font:700 26px Prompt;border:1px solid rgba(255,255,255,.3);flex:none}
+.brand h1{margin:0;font-size:20px;font-weight:600}.brand p{margin:2px 0 0;opacity:.85;font-size:13px}
+.stats{display:flex;gap:8px}
+.stat{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:5px 14px;text-align:center;min-width:76px}
+.stat b{display:block;font-size:22px;line-height:1.15}.stat span{font-size:12px;opacity:.9}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.top .btn{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3)}
+.top .btn:hover{background:rgba(255,255,255,.26)}
+.conn{font-size:12px;display:flex;align-items:center;gap:6px;padding:0 6px}
+.conn i{width:9px;height:9px;border-radius:50%;background:#fca5a5;display:inline-block}
+.conn.on i{background:#86efac;box-shadow:0 0 0 3px rgba(134,239,172,.3)}
+.btn{font-size:14px;font-weight:500;border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px;border-radius:10px;cursor:pointer;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:#b4c7cd}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.btn.pri:hover{background:var(--pri-d)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+main.grid{display:grid;grid-template-columns:minmax(330px,390px) 1fr;gap:18px;padding:18px 24px;align-items:start}
+@media(max-width:900px){main.grid{grid-template-columns:1fr;padding:14px}}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:16px;border:1px solid var(--line)}
+.col-left,.col-right{display:flex;flex-direction:column;gap:18px;min-width:0}
+.input-card label{font:600 16px Prompt;display:block;margin-bottom:10px}
+.add-row{display:flex;gap:8px}
+.add-row input{flex:1;font:600 30px Prompt;padding:10px 14px;border:2px solid var(--line);border-radius:12px;outline:none;min-width:0;text-align:center;letter-spacing:2px;color:var(--ink);background:#fbfdfd}
+.add-row input:focus{border-color:var(--pri);box-shadow:0 0 0 4px var(--pri-l);background:#fff}
+.add-row .btn{font-size:17px;padding:0 22px}
+.input-card small{display:block;color:var(--muted);margin-top:8px;font-size:12.5px}
+.card-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.card-h h2{font-size:16px;font-weight:600;margin:0}
+.badge{background:var(--pri-l);color:var(--pri-d);font-weight:600;font-size:13px;border-radius:999px;padding:2px 10px;min-width:28px;text-align:center}
+.badge.red{background:var(--red-l);color:var(--red)}.badge.green{background:var(--green-l);color:var(--green)}
+.qlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 340px);min-height:120px;overflow:auto}
+.qi{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:#f6f9fa;border:1px solid transparent;animation:in .25s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(-4px)}}
+#waitList .qi:first-child{background:var(--amber-l);border-color:#fde3a8}
+.ord{width:24px;height:24px;border-radius:8px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;font-size:12px;color:var(--muted);flex:none}
+.qn{font-size:24px;font-weight:700;min-width:58px}
+.meta{font-size:12px;color:var(--muted);flex:1;line-height:1.35;min-width:64px;white-space:nowrap}
+.acts{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.mini{font-size:12.5px;font-weight:500;border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 8px;cursor:pointer;color:var(--ink);transition:.12s}
+.mini:hover{border-color:var(--pri);color:var(--pri)}
+.mini.call{background:var(--pri-l);border-color:transparent;color:var(--pri-d)}.mini.call:hover{background:var(--pri);color:#fff}
+.mini.x:hover{border-color:var(--red);color:var(--red)}
+.empty{color:var(--muted);text-align:center;padding:26px 0;font-size:14px;background:none!important;border:0!important}
+.counters{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.counter{background:#fff;border-radius:var(--r);box-shadow:var(--shadow);border:1px solid var(--line);padding:16px 14px 14px;display:flex;flex-direction:column;gap:10px;position:relative;overflow:hidden}
+.counter::before{content:'';position:absolute;inset:0 0 auto 0;height:5px;background:#d3e0e4}
+.counter.busy::before{background:linear-gradient(90deg,var(--pri),#2dd4bf)}
+.counter.pulse{animation:pulse .9s ease-out}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(12,148,136,.45)}100%{box-shadow:0 0 0 16px rgba(12,148,136,0)}}
+.ch{display:flex;align-items:center;justify-content:space-between}
+.ch .lbl{font:600 15px Prompt;color:var(--muted)}.ch .lbl b{color:var(--ink);font-size:20px;margin-left:4px}
+.tag{font-size:12px;border-radius:999px;padding:2px 10px;background:#eef2f4;color:var(--muted)}
+.counter.busy .tag{background:var(--pri-l);color:var(--pri-d)}
+.cq{font-size:66px;font-weight:700;text-align:center;line-height:1;padding:6px 0}
+.counter:not(.busy) .cq{color:#c6d4d8}
+.cmeta{text-align:center;font-size:12.5px;color:var(--muted);min-height:18px}
+.btn.big{padding:12px;font-size:16px}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.row3 .btn{padding:8px 4px;font-size:13px}
+.btn.ok:hover:not(:disabled){border-color:var(--green);color:var(--green);background:var(--green-l)}
+.btn.no:hover:not(:disabled){border-color:var(--red);color:var(--red);background:var(--red-l)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:1150px){.two{grid-template-columns:1fr}}
+.two .qlist{max-height:360px}
+#missList .qn{color:var(--red)}
+#doneList .qn{color:var(--green);font-size:20px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#12303a;color:#fff;padding:10px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;font-size:14px;z-index:50;max-width:90vw;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.toast.show{opacity:1;transform:translate(-50%,0)}.toast.err{background:var(--red)}
+dialog{border:0;border-radius:20px;padding:0;width:min(720px,94vw);box-shadow:0 30px 80px rgba(0,0,0,.3);color:var(--ink)}
+dialog::backdrop{background:rgba(10,30,36,.45);backdrop-filter:blur(3px)}
+dialog form{padding:22px}
+dialog h2{margin:0 0 16px;font-size:20px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+@media(max-width:600px){.fgrid{grid-template-columns:1fr}}
+.fgrid label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--muted);font-weight:500}
+.fgrid .full{grid-column:1/-1}
+.fgrid input:not([type=checkbox]):not([type=range]),.fgrid select{font:15px Sarabun;padding:9px 11px;border:1px solid var(--line);border-radius:10px;color:var(--ink);outline:none;background:#fff}
+.fgrid input:focus,.fgrid select:focus{border-color:var(--pri)}
+.fgrid .chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px}
+.rate-v{color:var(--ink);font-weight:600}
+.dlg-f{display:flex;gap:8px;margin-top:20px;align-items:center}.dlg-f span{flex:1}
+.credit-in{margin:16px 0 0;font-size:12px;color:var(--muted);text-align:center}
+footer.credit{text-align:center;color:var(--muted);font-size:12px;padding:4px 16px 20px;line-height:1.7}
+kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px}
+#login{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(1200px 600px at 20% 0%,#14b8a6 0%,transparent 60%),linear-gradient(135deg,#0b4f4a,#0c7c72 55%,#0e9f92);padding:16px}
+#login.hide{display:none}
+.lg-card{background:#fff;border-radius:24px;padding:34px 30px 26px;width:min(400px,100%);box-shadow:0 30px 80px rgba(0,0,0,.28);text-align:center}
+.lg-card .logo{margin:0 auto 14px;width:64px;height:64px;font-size:34px;background:var(--pri-l);color:var(--pri);border:0;border-radius:18px}
+.lg-card h1{font-size:22px;margin:0 0 4px}.lg-card p{color:var(--muted);margin:0 0 22px;font-size:14px}
+.lg-card input{width:100%;font:600 32px Prompt;letter-spacing:12px;text-align:center;padding:12px;border:2px solid var(--line);border-radius:14px;outline:none;color:var(--ink)}
+.lg-card input:focus{border-color:var(--pri);box-shadow:0 0 0 4px var(--pri-l)}
+.lg-card .btn{width:100%;margin-top:14px;padding:13px;font-size:17px}
+.lg-err{color:var(--red);font-size:14px;min-height:20px;margin-top:10px}
+.lg-card.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.lg-foot{margin-top:16px;font-size:11.5px;color:var(--muted);line-height:1.6}
+.mode{font-size:12px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:3px 10px}
+.conn.off i{background:#fca5a5}
+</style>
+</head>
+<body>
+<div id="login">
+  <form class="lg-card" id="lgForm" autocomplete="off">
+    <div class="logo">℞</div>
+    <h1>ระบบเรียกคิวรับยา</h1>
+    <p>โรงพยาบาลเขวาสินรินทร์ · กรุณาใส่รหัสเข้าใช้งาน</p>
+    <input id="lgPass" type="password" inputmode="numeric" maxlength="12" placeholder="•••••" autofocus>
+    <button class="btn pri" type="submit">เข้าสู่ระบบ</button>
+    <div class="lg-err" id="lgErr"></div>
+    <div class="lg-foot">ภก.พงศ์ดนัย วินิจฉัย<br>กลุ่มงานเภสัชกรรมและคุ้มครองผู้บริโภค โรงพยาบาลเขวาสินรินทร์</div>
+  </form>
+</div>
+
+<header class="top">
+  <div class="brand">
+    <div class="logo">℞</div>
+    <div><h1>ระบบเรียกคิวรับยา</h1><p id="hName"></p></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="stW">0</b><span>รอรับยา</span></div>
+    <div class="stat"><b id="stD">0</b><span>รับยาแล้ว</span></div>
+    <div class="stat"><b id="stM">0</b><span>ไม่มา</span></div>
+  </div>
+  <div class="actions">
+    <span class="mode" id="mode"></span>
+    <span class="conn" id="conn"><i></i><span>จอแสดงผล</span></span>
+    <button class="btn" id="btnDisplay">🖥️ เปิดจอแสดงคิว</button>
+    <button class="btn" id="btnSettings">⚙️ ตั้งค่า</button>
+    <button class="btn" id="btnNewDay">🔄 เริ่มวันใหม่</button>
+    <button class="btn" id="btnLogout" title="ออกจากระบบ">⎋</button>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="col-left">
+    <div class="card input-card">
+      <label for="qInput">ลงคิวผู้ป่วย (ตามลำดับที่มาถึง)</label>
+      <form id="addForm" class="add-row">
+        <input id="qInput" autocomplete="off" placeholder="เลขคิว" inputmode="numeric">
+        <button class="btn pri" type="submit">เพิ่ม</button>
+      </form>
+      <small>พิมพ์หลายคิวพร้อมกันได้ คั่นด้วยเว้นวรรค เช่น <b>15 10 22</b> · กด <kbd>Enter</kbd> เพื่อเพิ่ม · คิวขึ้นจอแสดงผลทันที</small>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>⏳ คิวที่รอรับยา</h2><span class="badge" id="wCount">0</span></div>
+      <ol id="waitList" class="qlist"></ol>
+    </div>
+  </section>
+
+  <section class="col-right">
+    <div id="counters" class="counters"></div>
+    <div class="two">
+      <div class="card">
+        <div class="card-h"><h2>🚫 เรียกแล้วไม่มา</h2><span class="badge red" id="mCount">0</span></div>
+        <ul id="missList" class="qlist"></ul>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>✅ รับยาแล้ว (ล่าสุด)</h2><span class="badge green" id="dCount">0</span></div>
+        <ul id="doneList" class="qlist"></ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="credit">
+  คีย์ลัด: <kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>9</kbd> เรียกคิวถัดไปที่ช่องนั้น · เรียกคิวใหม่ที่ช่องเดิม = บันทึกคิวก่อนหน้าเป็น “รับยาแล้ว” อัตโนมัติ<br>
+  ภก.พงศ์ดนัย วินิจฉัย · กลุ่มงานเภสัชกรรมและคุ้มครองผู้บริโภค โรงพยาบาลเขวาสินรินทร์
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<dialog id="dlg">
+  <form method="dialog" id="setForm">
+    <h2>⚙️ ตั้งค่าระบบ</h2>
+    <div class="fgrid">
+      <label>ชื่อโรงพยาบาล<input name="hospital"></label>
+      <label>ชื่อหน่วยงาน / ห้องยา<input name="dept"></label>
+      <label>จำนวนช่องจ่ายยา (1–9)<input type="number" name="counters" min="1" max="9"></label>
+      <label>จำนวนครั้งที่ประกาศต่อการเรียก
+        <select name="repeat"><option value="1">1 ครั้ง</option><option value="2">2 ครั้ง</option><option value="3">3 ครั้ง</option></select></label>
+      <label>เสียงพูด (ของเครื่องจอแสดงผล)<select name="voice"></select></label>
+      <label>ความเร็วเสียง: <span class="rate-v" id="rateV"></span><input type="range" name="rate" min="0.6" max="1.3" step="0.05"></label>
+      <label>คำลงท้าย
+        <select name="suffix"><option value="ค่ะ">ค่ะ</option><option value="ครับ">ครับ</option><option value="">ไม่มี</option></select></label>
+      <label>การอ่านหมายเลข
+        <select name="digit"><option value="0">อ่านเป็นจำนวน (สิบห้า)</option><option value="1">อ่านทีละหลัก (หนึ่ง ห้า)</option></select></label>
+      <label>จำนวนคิวรอที่แสดงบนจอ<input type="number" name="waitShow" min="4" max="40"></label>
+      <label class="chk"><input type="checkbox" name="chime"> เสียงกระดิ่งก่อนประกาศ</label>
+      <label class="full">ข้อความวิ่งด้านล่างจอ<input name="marquee"></label>
+    </div>
+    <div class="dlg-f">
+      <button type="button" class="btn" id="testVoice">🔊 ทดสอบเสียง</button>
+      <span></span>
+      <button value="cancel" class="btn" formnovalidate>ยกเลิก</button>
+      <button value="ok" class="btn pri">บันทึก</button>
+    </div>
+    <p class="credit-in" id="modeNote"></p>
+  </form>
+</dialog>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+const {Store,esc,hhmm,today,fresh,DEF_SET,ls,ss,AUTH,PASS_HASH,sha256,buildText,speak,voices}=PQ;
+const $=s=>document.querySelector(s);
+const S=()=>Store.S;
+const normQ=s=>String(s).trim().toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,8);
+const waitTxt=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?'เพิ่งมาถึง':'รอ '+m+' นาที'};
+let tt;function toast(msg,err){const el=$('#toast');el.textContent=msg;el.className='toast show'+(err?' err':'');clearTimeout(tt);tt=setTimeout(()=>el.className='toast',2600)}
+PQ.onError=m=>toast('⚠️ '+(m==='unauthorized'?'รหัสไม่ถูกต้อง กรุณาเข้าสู่ระบบใหม่':m),true);
+
+/* ---------- login ---------- */
+async function doLogin(e){e.preventDefault();const h=await sha256($('#lgPass').value.trim());
+  if(h&&h===PASS_HASH){ss(AUTH,h);$('#login').classList.add('hide');start()}
+  else{$('#lgErr').textContent=h===null?'เบราว์เซอร์ไม่รองรับ กรุณาเปิดผ่าน https':'รหัสไม่ถูกต้อง';const c=$('.lg-card');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');$('#lgPass').select()}}
+$('#lgForm').addEventListener('submit',doLogin);
+$('#btnLogout').onclick=()=>{ss(AUTH,null);location.reload()};
+
+/* ---------- state operations (pure on s) ---------- */
+function where(s,q){
+  if(s.waiting.some(x=>x.q===q))return'อยู่ในคิวรอ';
+  for(const c in s.serving)if(s.serving[c]&&s.serving[c].q===q)return'กำลังเรียกที่ช่อง '+c;
+  if(s.missed.some(x=>x.q===q))return'อยู่ในรายการไม่มา';
+  if(s.done.some(x=>x.q===q))return'รับยาแล้ว';
+  return null}
+function pushCall(s,q,c,t){s.seq=(s.seq||0)+1;s.calls.push({id:s.seq,q,c:+c,t});if(s.calls.length>PQ.LIM.calls)s.calls=s.calls.slice(-PQ.LIM.calls)}
+function finish(s,c,to,t){const cur=s.serving[c];if(!cur)return;const rec={q:cur.q,c:+c,t};
+  if(to==='done'){s.done.push(rec);s.doneCount=(s.doneCount||0)+1}else s.missed.push(rec);s.serving[c]=null}
+function doCall(s,q,c,t){
+  const cur=s.serving[c];
+  if(cur&&cur.q===q){cur.n=(cur.n||1)+1;pushCall(s,q,c,t);return}
+  s.waiting=s.waiting.filter(x=>x.q!==q);s.missed=s.missed.filter(x=>x.q!==q);
+  for(const k in s.serving)if(s.serving[k]&&s.serving[k].q===q)s.serving[k]=null;
+  if(cur)finish(s,c,'done',t);
+  s.serving[c]={q,t,n:1};pushCall(s,q,c,t)}
+
+/* ---------- actions ---------- */
+function addQueues(text){
+  const items=text.split(/[\s,]+/).map(normQ).filter(Boolean);if(!items.length)return;
+  const added=[],skip=[];
+  items.forEach(q=>{const w=where(S(),q);if(w||added.includes(q))skip.push(q+' ('+(w||'ซ้ำ')+')');else added.push(q)});
+  if(added.length){const t=Date.now();Store.mutate(s=>added.forEach(q=>{if(!where(s,q))s.waiting.push({q,t})}))}
+  if(skip.length)toast('ไม่ได้เพิ่ม: '+skip.join(', '),true);else toast('เพิ่มคิว '+added.join(', ')+' แล้ว');
+}
+function callQ(q,c){const t=Date.now(),re=S().serving[c]&&S().serving[c].q===q;Store.mutate(s=>doCall(s,q,c,t));pulse(c);toast((re?'🔁 เรียกซ้ำ ':'📢 เรียกคิว ')+q+' → ช่อง '+c)}
+function callNext(c){if(!S().waiting.length)return toast('ไม่มีคิวรอ',true);const q=S().waiting[0].q,t=Date.now();
+  Store.mutate(s=>{if(s.waiting.length)doCall(s,s.waiting[0].q,c,t)});pulse(c);toast('📢 เรียกคิว '+q+' → ช่อง '+c)}
+function pulse(c){setTimeout(()=>{const el=document.querySelector('.counter[data-c="'+c+'"]');if(el){el.classList.remove('pulse');void el.offsetWidth;el.classList.add('pulse')}},30)}
+const cbtns=q=>{let h='';for(let c=1;c<=S().settings.counters;c++)h+=`<button class="mini call" data-act="call" data-q="${esc(q)}" data-c="${c}" title="เรียกที่ช่อง ${c}">ช่อง ${c}</button>`;return h};
+
+function render(){
+  const s=S(),st=s.settings,N=st.counters;
+  $('#hName').textContent=st.hospital+' · '+st.dept;
+  $('#stW').textContent=$('#wCount').textContent=s.waiting.length;
+  $('#stD').textContent=s.doneCount;$('#dCount').textContent=s.doneCount;
+  $('#stM').textContent=$('#mCount').textContent=s.missed.length;
+
+  $('#waitList').innerHTML=s.waiting.length?s.waiting.map((x,i)=>`<li class="qi"><span class="ord">${i+1}</span><span class="qn">${esc(x.q)}</span><span class="meta">${hhmm(x.t)}<br>${waitTxt(x.t)}</span><div class="acts">${cbtns(x.q)}${i?`<button class="mini" data-act="top" data-q="${esc(x.q)}" title="เลื่อนเป็นคิวแรก">⤒</button>`:''}<button class="mini x" data-act="delw" data-q="${esc(x.q)}" title="ลบคิว">✕</button></div></li>`).join(''):'<li class="empty">ยังไม่มีคิวรอ — พิมพ์เลขคิวด้านบน</li>';
+
+  let h='';const nextQ=s.waiting[0]?s.waiting[0].q:null;
+  for(let c=1;c<=N;c++){const v=s.serving[c];
+    h+=`<div class="counter ${v?'busy':''}" data-c="${c}">
+      <div class="ch"><span class="lbl">ช่อง<b>${c}</b></span><span class="tag">${v?'กำลังเรียก':'ว่าง'}</span></div>
+      <div class="cq">${v?esc(v.q):'—'}</div>
+      <div class="cmeta">${v?'เรียกเมื่อ '+hhmm(v.t)+' · เรียกแล้ว '+(v.n||1)+' ครั้ง':'ยังไม่มีคิว'}</div>
+      <button class="btn pri big" data-act="next" data-c="${c}" ${nextQ?'':'disabled'}>📢 เรียกคิวถัดไป${nextQ?' ('+esc(nextQ)+')':''}</button>
+      <div class="row3">
+        <button class="btn" data-act="recall" data-c="${c}" ${v?'':'disabled'}>🔁 เรียกซ้ำ</button>
+        <button class="btn ok" data-act="done" data-c="${c}" ${v?'':'disabled'}>✓ รับยาแล้ว</button>
+        <button class="btn no" data-act="noshow" data-c="${c}" ${v?'':'disabled'}>✗ ไม่มา</button>
+      </div></div>`}
+  $('#counters').innerHTML=h;
+
+  $('#missList').innerHTML=s.missed.length?s.missed.slice().reverse().map(x=>`<li class="qi"><span class="qn">${esc(x.q)}</span><span class="meta">ช่อง ${x.c} · ${hhmm(x.t)}</span><div class="acts">${cbtns(x.q)}<button class="mini" data-act="backw" data-q="${esc(x.q)}" title="คืนเข้าคิวรอ (ลำดับแรก)">↩ รอ</button><button class="mini x" data-act="delm" data-q="${esc(x.q)}" title="ลบ">✕</button></div></li>`).join(''):'<li class="empty">ไม่มี</li>';
+
+  $('#doneList').innerHTML=s.done.length?s.done.slice(-40).reverse().map(x=>`<li class="qi"><span class="qn">${esc(x.q)}</span><span class="meta">ช่อง ${x.c} · ${hhmm(x.t)}</span><div class="acts"><button class="mini" data-act="undo" data-q="${esc(x.q)}" title="ยกเลิก คืนเข้าคิวรอ">↩ คืนคิว</button></div></li>`).join(''):'<li class="empty">ยังไม่มี</li>';
+  conn();
+}
+function conn(){
+  const cloud=Store.mode==='cloud';
+  $('#mode').textContent=cloud?(Store.online?'☁️ ออนไลน์':'⚠️ ขาดการเชื่อมต่อ'):'💻 โหมดเครื่องเดียว';
+  const on=Store.displayAlive();
+  $('#conn').classList.toggle('on',on);$('#conn span').textContent=on?'จอแสดงผล: เชื่อมต่อแล้ว':'จอแสดงผล: ยังไม่เปิด';
+}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
+  const a=b.dataset.act,q=b.dataset.q,c=b.dataset.c,t=Date.now(),cur=c&&S().serving[c];
+  switch(a){
+    case'call':callQ(q,c);break;
+    case'next':callNext(c);break;
+    case'top':Store.mutate(s=>{const i=s.waiting.findIndex(x=>x.q===q);if(i>0)s.waiting.unshift(s.waiting.splice(i,1)[0])});break;
+    case'delw':Store.mutate(s=>{s.waiting=s.waiting.filter(x=>x.q!==q)});toast('ลบคิว '+q);break;
+    case'recall':if(cur)callQ(cur.q,c);break;
+    case'done':if(cur){Store.mutate(s=>{if(s.serving[c]&&s.serving[c].q===cur.q)finish(s,c,'done',t)});toast('✓ คิว '+cur.q+' รับยาแล้ว')}break;
+    case'noshow':if(cur){Store.mutate(s=>{if(s.serving[c]&&s.serving[c].q===cur.q)finish(s,c,'missed',t)});toast('✗ คิว '+cur.q+' ไม่มา — แสดงบนจอแล้ว')}break;
+    case'backw':Store.mutate(s=>{s.missed=s.missed.filter(x=>x.q!==q);if(!where(s,q))s.waiting.unshift({q,t})});toast('คืนคิว '+q+' เข้าคิวรอลำดับแรก');break;
+    case'delm':Store.mutate(s=>{s.missed=s.missed.filter(x=>x.q!==q)});break;
+    case'undo':Store.mutate(s=>{const n=s.done.length;s.done=s.done.filter(x=>x.q!==q);if(s.done.length<n)s.doneCount=Math.max(0,s.doneCount-1);if(!where(s,q))s.waiting.unshift({q,t})});toast('คืนคิว '+q+' เข้าคิวรอ');break;
+  }
+});
+$('#addForm').addEventListener('submit',e=>{e.preventDefault();addQueues($('#qInput').value);$('#qInput').value='';$('#qInput').focus()});
+$('#qInput').addEventListener('keydown',e=>{if(e.key==='Escape')e.target.value=''});
+document.addEventListener('keydown',e=>{if(e.altKey&&/^[1-9]$/.test(e.key)&&+e.key<=S().settings.counters){e.preventDefault();callNext(e.key)}});
+$('#btnDisplay').onclick=()=>window.open('display.html','pharmq_display');
+$('#btnNewDay').onclick=()=>{if(confirm('ล้างคิวทั้งหมดเพื่อเริ่มวันใหม่?\n(การตั้งค่าจะยังคงอยู่)'))newDay()};
+function newDay(){Store.mutate(s=>{const n=fresh(s.seq);n.settings=s.settings;Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,n)});toast('เริ่มวันใหม่แล้ว')}
+
+/* ---------- settings ---------- */
+const F=$('#setForm');
+function fillVoices(sel){const v=voices();const th=v.filter(x=>/^th/i.test(x.lang)),ot=v.filter(x=>!/^th/i.test(x.lang));
+  F.voice.innerHTML='<option value="">อัตโนมัติ (เสียงภาษาไทยของเครื่อง)</option>'+th.map(x=>`<option>${esc(x.name)}</option>`).join('')+(ot.length?'<optgroup label="ภาษาอื่น">'+ot.map(x=>`<option>${esc(x.name)}</option>`).join('')+'</optgroup>':'');
+  if(sel&&![...F.voice.options].some(o=>o.value===sel))F.voice.insertAdjacentHTML('beforeend',`<option>${esc(sel)}</option>`);
+  F.voice.value=sel||''}
+if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>fillVoices(F.voice.value||S().settings.voice);
+function formSet(){return{hospital:F.hospital.value.trim()||DEF_SET.hospital,dept:F.dept.value.trim(),counters:Math.min(9,Math.max(1,parseInt(F.counters.value)||1)),repeat:+F.repeat.value,voice:F.voice.value,rate:+F.rate.value,suffix:F.suffix.value,digit:F.digit.value==='1',chime:F.chime.checked,waitShow:Math.min(40,Math.max(4,parseInt(F.waitShow.value)||15)),marquee:F.marquee.value}}
+$('#btnSettings').onclick=()=>{const s=S().settings;['hospital','dept','counters','repeat','rate','suffix','waitShow','marquee'].forEach(k=>F[k].value=s[k]);F.digit.value=s.digit?'1':'0';F.chime.checked=s.chime;fillVoices(s.voice);$('#rateV').textContent=(+s.rate).toFixed(2);
+  $('#modeNote').textContent=Store.mode==='cloud'?'โหมดออนไลน์: ข้อมูลซิงค์ผ่าน Google Apps Script — ทุกเครื่องเห็นข้อมูลเดียวกัน':'โหมดเครื่องเดียว: หน้าลงข้อมูลและจอแสดงคิวต้องเปิดบนคอมเครื่องเดียวกัน (เบราว์เซอร์เดียวกัน) — หากต้องการเชื่อมข้ามเครื่อง ใส่ URL Google Apps Script ใน config.js';
+  $('#dlg').showModal()};
+F.rate.oninput=()=>$('#rateV').textContent=(+F.rate.value).toFixed(2);
+$('#testVoice').onclick=()=>{const s=formSet();'speechSynthesis' in window&&speechSynthesis.cancel();speak(buildText('15',1,s),s)};
+$('#dlg').addEventListener('close',()=>{if($('#dlg').returnValue!=='ok')return;const ns=formSet(),t=Date.now();
+  Store.mutate(s=>{for(const k in s.serving){if(+k>ns.counters&&s.serving[k]){s.waiting.unshift({q:s.serving[k].q,t});s.serving[k]=null}}s.settings=ns});toast('บันทึกการตั้งค่าแล้ว')});
+
+/* ---------- start ---------- */
+let started=false;
+async function start(){
+  if(started)return;started=true;
+  Store.on(render);
+  await Store.init('operator');
+  const s=S();
+  if(s.date!==today()){const has=s.waiting.length||s.done.length||s.missed.length||Object.values(s.serving).some(Boolean);
+    if(has&&confirm('พบข้อมูลคิวของวันที่ '+s.date+'\nต้องการล้างข้อมูลเพื่อเริ่มวันใหม่หรือไม่?'))newDay();else Store.mutate(x=>{x.date=today()})}
+  render();setInterval(conn,3000);setInterval(render,30000);
+  $('#qInput').focus();
+}
+if(ss(AUTH)===PASS_HASH){$('#login').classList.add('hide');start()}
+</script>
+</body>
+</html>

@@ -1,0 +1,163 @@
+/* ระบบเรียกคิวรับยา — โค้ดที่ใช้ร่วมกัน (หน้าลงข้อมูล + จอแสดงผล)
+ * ภก.พงศ์ดนัย วินิจฉัย · กลุ่มงานเภสัชกรรมและคุ้มครองผู้บริโภค โรงพยาบาลเขวาสินรินทร์
+ */
+(function () {
+  const CFG = Object.assign({ gasUrl: '', pollMs: 2000 }, window.PHARMQ_CONFIG || {});
+  const KEY = 'pharmq_state_v2', PING = 'pharmq_display_ping', AUTH = 'pharmq_auth';
+  const PASS_HASH = 'de524ef869480860797f8ffe1656721f779df1e03e338b6b043cda0ec3ba21cf';
+  const LIM = { done: 200, missed: 100, calls: 20, waiting: 300 };
+
+  const pad = n => String(n).padStart(2, '0');
+  const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  const hhmm = t => { const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+  const clone = o => JSON.parse(JSON.stringify(o));
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { return null; } }
+
+  const DEF_SET = {
+    hospital: 'โรงพยาบาลเขวาสินรินทร์', dept: 'ห้องจ่ายยาผู้ป่วยนอก', counters: 3, repeat: 2, rate: 0.9, voice: '',
+    suffix: 'ค่ะ', digit: false, chime: true, waitShow: 15,
+    marquee: 'กรุณาตรวจสอบชื่อ-นามสกุล และจำนวนยาให้ถูกต้องก่อนออกจากห้องยา  •  หากมีข้อสงสัยเรื่องการใช้ยา สอบถามเภสัชกรได้ทุกช่อง  •  ผู้ที่ถูกเรียกแล้วแต่ไม่อยู่ กรุณาติดต่อเจ้าหน้าที่ห้องยา'
+  };
+  const fresh = seq => ({ date: today(), settings: clone(DEF_SET), waiting: [], serving: {}, missed: [], done: [], doneCount: 0, calls: [], seq: seq || 0 });
+  function normalize(s) {
+    if (!s || typeof s !== 'object') return fresh();
+    const o = fresh(s.seq);
+    o.date = s.date || o.date;
+    o.settings = Object.assign(clone(DEF_SET), s.settings || {});
+    ['waiting', 'missed', 'done', 'calls'].forEach(k => { o[k] = Array.isArray(s[k]) ? s[k].slice(-LIM[k]) : []; });
+    o.serving = s.serving && typeof s.serving === 'object' ? s.serving : {};
+    o.doneCount = Math.max(+s.doneCount || 0, o.done.length);
+    return o;
+  }
+
+  /* ---------- เสียงภาษาไทย ---------- */
+  const TD = ['ศูนย์', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'];
+  function thaiNum(v) {
+    const s = String(parseInt(v, 10)); if (s === 'NaN') return String(v); if (s === '0') return 'ศูนย์';
+    const U = ['', 'สิบ', 'ร้อย', 'พัน', 'หมื่น', 'แสน', 'ล้าน']; let o = ''; const L = s.length;
+    for (let i = 0; i < L; i++) {
+      const d = +s[i], p = L - 1 - i; if (!d) continue;
+      if (p === 1) o += d === 1 ? 'สิบ' : d === 2 ? 'ยี่สิบ' : TD[d] + 'สิบ';
+      else if (p === 0 && d === 1 && L > 1) o += 'เอ็ด';
+      else o += TD[d] + U[p];
+    }
+    return o;
+  }
+  const spokenQ = (q, digit) => String(q).replace(/\d+/g, m => ' ' + (digit ? m.split('').map(d => TD[+d]).join(' ') : thaiNum(m)) + ' ').replace(/\s+/g, ' ').trim();
+  const buildText = (q, c, s) => ('ขอเชิญหมายเลข ' + spokenQ(q, s.digit) + ' รับยาที่ช่อง ' + thaiNum(c) + ' ' + (s.suffix || '')).trim();
+  const voices = () => ('speechSynthesis' in window ? speechSynthesis.getVoices() : []);
+  const thaiVoices = () => voices().filter(x => /^th/i.test(x.lang));
+  const pickVoice = name => { const v = voices(); return v.find(x => x.name === name) || v.find(x => /^th/i.test(x.lang) && /natural|premwadee|niwat/i.test(x.name)) || v.find(x => /^th/i.test(x.lang)) || null; };
+  function speak(text, s) {
+    return new Promise(res => {
+      if (!('speechSynthesis' in window)) return res();
+      const u = new SpeechSynthesisUtterance(text); u.lang = 'th-TH';
+      const v = pickVoice(s.voice); if (v) u.voice = v; u.rate = +s.rate || 0.9;
+      let done = false; const fin = () => { if (!done) { done = true; clearTimeout(t); res(); } };
+      u.onend = fin; u.onerror = fin; const t = setTimeout(fin, 15000);
+      speechSynthesis.resume(); speechSynthesis.speak(u);
+    });
+  }
+  let actx;
+  function chime() {
+    return new Promise(res => {
+      try {
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+        if (actx.state === 'suspended') actx.resume();
+        const now = actx.currentTime;
+        [[784, 0], [587.3, 0.42]].forEach(([f, d]) => {
+          const o = actx.createOscillator(), g = actx.createGain(), o2 = actx.createOscillator(), g2 = actx.createGain();
+          o.type = 'sine'; o.frequency.value = f; o2.type = 'sine'; o2.frequency.value = f * 2;
+          g.gain.setValueAtTime(0.0001, now + d); g.gain.exponentialRampToValueAtTime(0.5, now + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, now + d + 1.3);
+          g2.gain.setValueAtTime(0.0001, now + d); g2.gain.exponentialRampToValueAtTime(0.08, now + d + 0.02); g2.gain.exponentialRampToValueAtTime(0.0001, now + d + 0.6);
+          o.connect(g).connect(actx.destination); o2.connect(g2).connect(actx.destination);
+          o.start(now + d); o.stop(now + d + 1.4); o2.start(now + d); o2.stop(now + d + 0.7);
+        });
+        setTimeout(res, 1500);
+      } catch (e) { res(); }
+    });
+  }
+
+  async function sha256(t) {
+    if (!(window.crypto && crypto.subtle)) return null;
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+    return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  }
+
+  /* ---------- Store: เครื่องเดียว (localStorage) หรือ ออนไลน์ (Google Apps Script) ---------- */
+  const bc = 'BroadcastChannel' in window ? new BroadcastChannel('pharmq') : null;
+  const Store = {
+    mode: CFG.gasUrl ? 'cloud' : 'local',
+    S: fresh(), serverS: fresh(), v: 0, pending: [], busy: false,
+    online: true, lastOk: 0, ping: 0, listeners: [], role: 'operator',
+    on(cb) { this.listeners.push(cb); },
+    emit() { this.listeners.forEach(cb => { try { cb(this.S); } catch (e) { console.error(e); } }); },
+    displayAlive() { return Date.now() - (this.mode === 'local' ? (+ls(PING) || 0) : this.ping) < 12000; },
+
+    async init(role) {
+      this.role = role || 'operator';
+      if (this.mode === 'local') {
+        this.S = normalize(JSON.parse(ls(KEY) || 'null'));
+        const reload = () => { this.S = normalize(JSON.parse(ls(KEY) || 'null')); this.emit(); };
+        window.addEventListener('storage', e => { if (e.key === KEY) reload(); });
+        if (bc) bc.onmessage = reload;
+        if (this.role === 'display') { ls(PING, Date.now()); setInterval(() => ls(PING, Date.now()), 3000); }
+        this.emit(); return;
+      }
+      await this.poll();
+      const loop = async () => { await this.poll(); setTimeout(loop, this.role === 'display' ? Math.max(1000, CFG.pollMs * 0.75) : CFG.pollMs); };
+      setTimeout(loop, CFG.pollMs);
+    },
+
+    async poll() {
+      if (this.busy) return;
+      try {
+        const r = await fetch(CFG.gasUrl + '?action=get&v=' + this.v + '&role=' + this.role + '&_=' + Date.now()).then(x => x.json());
+        if (this.busy) return;
+        this.online = true; this.lastOk = Date.now(); this.ping = +r.ping || 0;
+        if (r.state !== undefined && (r.v !== this.v || !this.inited)) {
+          this.serverS = normalize(r.state); this.v = r.v; this.recompute();
+        } else this.emit();
+        this.inited = true;
+      } catch (e) { this.online = false; this.emit(); }
+    },
+    recompute() { const s = clone(this.serverS); this.pending.forEach(f => f(s)); this.S = normalize(s); this.emit(); },
+
+    /* fn(state) เปลี่ยนข้อมูลในสถานะ — ต้องไม่มีผลข้างเคียงอื่น */
+    mutate(fn) {
+      if (this.mode === 'local') {
+        const s = normalize(JSON.parse(ls(KEY) || 'null')); fn(s); this.S = normalize(s);
+        ls(KEY, JSON.stringify(this.S)); bc && bc.postMessage('u'); this.emit(); return Promise.resolve(true);
+      }
+      this.pending.push(fn); fn(this.S); this.S = normalize(this.S); this.emit();
+      return this.flush();
+    },
+    async flush() {
+      if (this.busy) return this.busyP;
+      this.busy = true;
+      this.busyP = (async () => {
+        let tries = 0;
+        while (this.pending.length && tries < 8) {
+          tries++;
+          const fns = this.pending.slice(), draft = clone(this.serverS);
+          fns.forEach(f => f(draft));
+          const st = normalize(draft);
+          try {
+            const r = await fetch(CFG.gasUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'set', base: this.v, key: ss(AUTH) || '', state: st }) }).then(x => x.json());
+            this.online = true; this.lastOk = Date.now();
+            if (r.ok) { this.serverS = st; this.v = r.v; this.pending.splice(0, fns.length); }
+            else if (r.conflict) { if (r.v >= 0 && r.state) { this.serverS = normalize(r.state); this.v = r.v; } else await new Promise(z => setTimeout(z, 1000)); }
+            else { this.pending = []; this.serverS = r.state ? normalize(r.state) : this.serverS; PQ.onError && PQ.onError(r.error || 'บันทึกไม่สำเร็จ'); break; }
+          } catch (e) { this.online = false; await new Promise(z => setTimeout(z, 1500)); }
+        }
+        this.busy = false; this.recompute();
+        return !this.pending.length;
+      })();
+      return this.busyP;
+    }
+  };
+
+  window.PQ = { CFG, PASS_HASH, AUTH, LIM, pad, esc, today, hhmm, clone, ls, ss, DEF_SET, fresh, normalize, TD, thaiNum, spokenQ, buildText, voices, thaiVoices, pickVoice, speak, chime, sha256, Store };
+})();
