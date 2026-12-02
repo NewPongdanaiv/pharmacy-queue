@@ -115,7 +115,9 @@
     online: true, lastOk: 0, ping: 0, listeners: [], role: 'operator',
     on(cb) { this.listeners.push(cb); },
     emit() { this.listeners.forEach(cb => { try { cb(this.S); } catch (e) { console.error(e); } }); },
-    displayAlive() { return Date.now() - (this.mode === 'local' ? (+ls(PING) || 0) : this.ping) < 12000; },
+    /* จอแสดงผลออนไลน์ไหม — โหมดออนไลน์ดูว่า “สัญญาณจากจอ” ขยับอยู่หรือเปล่า (เทียบเวลาเครื่องตัวเอง)
+       ไม่เอาเวลา Google ไปเทียบนาฬิกาคอม เพราะนาฬิกาคอมที่เพี้ยนเกิน 12 วิ จะขึ้น “ยังไม่เปิด” ตลอด */
+    displayAlive() { return this.mode === 'local' ? Date.now() - (+ls(PING) || 0) < 12000 : Date.now() - (this.pingSeen || 0) < 20000; },
 
     async init(role) {
       this.role = role || 'operator';
@@ -150,7 +152,10 @@
       try {
         const r = await fetch(CFG.gasUrl + '?action=get&v=' + this.v + '&role=' + this.role + '&_=' + Date.now()).then(x => x.json());
         if (this.busy || g !== this.gen) return;   // ระหว่างรอ มีการบันทึกใหม่แล้ว → ทิ้งผลเก่า (กันหน้าจอย้อนกลับ)
-        this.online = true; this.lastOk = Date.now(); this.ping = +r.ping || 0;
+        this.online = true; this.lastOk = Date.now();
+        const pg = +r.ping || 0;
+        if (this.ping && pg && pg !== this.ping) this.pingSeen = Date.now();   // ค่าเปลี่ยน = จอยังส่งสัญญาณอยู่
+        this.ping = pg;
         if (r.state !== undefined && (r.v !== this.v || !this.inited)) {
           this.serverS = normalize(r.state); this.v = r.v; this.inited = true; this.recompute();
         }
