@@ -30,7 +30,7 @@ h1,h2,.qn,.cq,.btn,.mini,.stat b,.badge{font-family:'Prompt',sans-serif}
 .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .top .btn{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3)}
 .top .btn:hover{background:rgba(255,255,255,.26)}
-.conn{font-size:12px;display:flex;align-items:center;gap:6px;padding:0 6px}
+.conn{background:none;border:1px solid rgba(255,255,255,.25);border-radius:999px;color:#fff;cursor:pointer;padding:4px 10px;font-family:Prompt;font-size:12px;display:flex;align-items:center;gap:6px;padding:0 6px}
 .conn i{width:9px;height:9px;border-radius:50%;background:#fca5a5;display:inline-block}
 .conn.on i{background:#86efac;box-shadow:0 0 0 3px rgba(134,239,172,.3)}
 .btn{font-size:14px;font-weight:500;border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px;border-radius:10px;cursor:pointer;transition:.15s;white-space:nowrap}
@@ -57,6 +57,10 @@ main.grid{display:grid;grid-template-columns:minmax(330px,390px) 1fr;gap:18px;pa
 .add-row input:disabled{background:#fdf2f2;border-color:#fca5a5;color:#b91c1c}
 .add-row input:disabled::placeholder{color:#dc2626;letter-spacing:0;font-size:22px}
 body.offline .counter .btn,body.offline .qi .mini.call{opacity:.4}
+.chk{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.chk li{display:flex;gap:8px;align-items:flex-start;background:#f6f9fa;border-radius:10px;padding:8px 10px;line-height:1.45}
+.chk li b{flex:none}.chk .ok{color:var(--green)}.chk .bad{color:var(--red)}
+.tips{margin:10px 0 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:var(--ink)}
 .dwarn .why{font-size:12px;opacity:.85;margin-top:4px;word-break:break-word}
 .dwarn .rc{margin-top:8px;width:100%;background:#fff;border-color:#fca5a5;color:#991b1b;font-weight:600}
 .dwarn .rc:hover{background:#fff5f5}
@@ -240,7 +244,7 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
   </div>
   <div class="actions">
     <span class="mode" id="mode"></span>
-    <span class="conn" id="conn"><i></i><span>จอแสดงผล</span></span>
+    <button type="button" class="conn" id="conn" title="กดเพื่อตรวจสอบจอแสดงผล"><i></i><span>จอแสดงผล</span></button>
     <button class="btn inst" data-install hidden title="ติดตั้งเป็นแอปบนมือถือ/คอม"><img src="icons/icon-192.png?v=2" alt="">ติดตั้งแอป</button>
     <button class="btn" id="btnDisplay">🖥️ เปิดจอแสดงคิว</button>
     <button class="btn" id="btnRefreshTV" title="สั่งรีเฟรชจอแสดงผล (ทีวี) จากเครื่องนี้">🔄 รีเฟรชจอทีวี</button>
@@ -259,7 +263,7 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
         <button class="btn pri" type="submit">เพิ่ม</button>
       </form>
       <small>พิมพ์หลายคิวพร้อมกันได้ คั่นด้วยเว้นวรรค เช่น <b>15 10 22</b> · กด <kbd>Enter</kbd> เพื่อเพิ่ม · คิวขึ้นจอแสดงผลทันที</small>
-      <div class="dwarn" id="dwarn" hidden>⚠️ <b>จอแสดงผล (ทีวี) ยังไม่เปิด</b> — ลงคิวได้ตามปกติ คิวถูกบันทึกไว้แล้วไม่หาย แต่จะยังไม่ขึ้นทีวีและไม่มีเสียงเรียก จนกว่าจะเปิดจอแสดงผล</div>
+      <div class="dwarn" id="dwarn" hidden>⚠️ <b>ไม่ได้รับสัญญาณจากจอแสดงผล (ทีวี)</b> — ลงคิวได้ตามปกติ คิวบันทึกแล้วไม่หาย แต่ทีวีอาจยังไม่ขึ้น/ไม่มีเสียง <a href="#" id="dwarnChk" style="color:inherit;font-weight:600">ตรวจสอบ/แก้ไข ›</a></div>
       <div class="dwarn off" id="netwarn" hidden>
         <div>📡 <b>เชื่อมต่อเซิร์ฟเวอร์ไม่ได้</b> <span id="netMsg"></span></div>
         <div class="why" id="netWhy"></div>
@@ -372,6 +376,19 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
   </div>
 </dialog>
 
+<dialog id="dlgChk">
+  <div style="padding:22px;max-width:520px">
+    <h2>🖥️ ตรวจสอบจอแสดงผล (ทีวี)</h2>
+    <div id="chkBody"></div>
+    <div class="dlg-f" style="flex-wrap:wrap">
+      <button type="button" class="btn" id="chkAgain">🔍 ตรวจใหม่</button>
+      <button type="button" class="btn" id="chkOpen">🖥️ เปิดจอแสดงผลบนเครื่องนี้</button>
+      <span></span>
+      <button type="button" class="btn pri" id="chkTV">🔄 สั่งรีเฟรชจอทีวี</button>
+      <button type="button" class="btn" onclick="document.getElementById('dlgChk').close()">ปิด</button>
+    </div>
+  </div>
+</dialog>
 <dialog id="dlgTV">
   <div style="padding:22px;max-width:460px">
     <h2>🔄 รีเฟรชจอแสดงผล (ทีวี)</h2>
@@ -388,9 +405,9 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
     <div class="dlg-f"><span></span><button type="button" class="btn pri" onclick="document.getElementById('dlgInst').close()">เข้าใจแล้ว</button></div>
   </div>
 </dialog>
-<script src="config.js?v=18"></script>
-<script src="common.js?v=18"></script>
-<script src="install.js?v=18"></script>
+<script src="config.js?v=19"></script>
+<script src="common.js?v=19"></script>
+<script src="install.js?v=19"></script>
 <script>
 const {Store,esc,hhmm,today,fresh,DEF_SET,ls,ss,api,auth,setAuth,buildText,speak,voices}=PQ;
 const $=s=>document.querySelector(s);
@@ -594,7 +611,7 @@ function conn(){
   $('#mode').textContent=cloud?(Store.online?'☁️ ออนไลน์':'⚠️ ขาดการเชื่อมต่อ'):'💻 โหมดเครื่องเดียว';
   const on=Store.displayAlive(),np=Store.pending.length;
   const unk=cloud&&started&&!canWrite();
-  $('#conn').classList.toggle('on',on&&!unk);$('#conn span').textContent=unk?'จอแสดงผล: ไม่ทราบ':on?'จอแสดงผล: เชื่อมต่อแล้ว':'จอแสดงผล: ยังไม่เปิด';
+  $('#conn').classList.toggle('on',on&&!unk);$('#conn span').textContent=unk?'จอแสดงผล: ไม่ทราบ':on?'จอแสดงผล: เชื่อมต่อแล้ว':'จอแสดงผล: ไม่พบสัญญาณ ›';
   if(cloud&&np)$('#mode').textContent=(Store.online?'⏳ กำลังบันทึก':'⚠️ ยังไม่ได้บันทึก')+' '+np+' รายการ';
   /* เตือนเมื่อจอแสดงผลไม่เปิด (รอ 8 วิแรกหลังเข้าระบบ ให้ตรวจสัญญาณจอก่อน) */
   $('#dwarn').hidden=on||unk||Date.now()-startedAt<8000;
@@ -641,6 +658,24 @@ $('#mySel').onchange=e=>{const v=e.target.value;
 $('#btnDisplay').onclick=()=>window.open('display.html','pharmq_display');
 /* สั่งรีเฟรชจอทีวี: เขียนคำสั่งลงข้อมูลกลาง → จอทุกเครื่องเห็นแล้วทำเอง */
 $('#btnRefreshTV').onclick=()=>$('#dlgTV').showModal();
+/* ===== ตรวจสอบจอแสดงผล (กดที่ไฟสถานะ) ===== */
+function fmtAge(ms){if(ms==null)return'ยังไม่เคยได้รับ';const s=Math.round(ms/1000);return s<60?s+' วินาทีที่แล้ว':Math.round(s/60)+' นาทีที่แล้ว'}
+function renderChk(){const cloud=Store.mode==='cloud',srv=canWrite(),age=Store.displayAge(),alive=Store.displayAlive();
+  $('#chkBody').innerHTML=`<ul class="chk">
+    <li><b class="${srv?'ok':'bad'}">${srv?'✅':'❌'}</b><div>เครื่องนี้ ↔ เซิร์ฟเวอร์: ${cloud?(srv?'เชื่อมต่อปกติ':'เชื่อมต่อไม่ได้ — '+esc(Store.lastErr||'')):'โหมดเครื่องเดียว'}</div></li>
+    <li><b class="${alive?'ok':'bad'}">${alive?'✅':'❌'}</b><div>สัญญาณจากจอแสดงผล: ${alive?'ได้รับปกติ':'ไม่ได้รับ'} <small style="color:var(--muted)">(ล่าสุด ${fmtAge(age)})</small></div></li>
+  </ul>`+(alive?'<p style="margin:8px 0 0;color:var(--green)">จอแสดงผลทำงานปกติ</p>':`<p style="margin:10px 0 0;font-weight:600">ตรวจที่เครื่องที่ต่อทีวี:</p><ol class="tips">
+    <li>เปิดหน้า <b>display.html</b> อยู่หรือไม่ (ลิงก์ …/pharmacy-queue/display.html)</li>
+    <li>หน้าจอแสดงผลต้อง<b>อยู่หน้าสุด</b> — ไม่ย่อหน้าต่าง ไม่สลับไปแท็บอื่น (แนะนำเปิดเป็นหน้าต่างแยก ลากไปที่ทีวี แล้วกดเต็มจอ)</li>
+    <li>มุมขวาล่างของทีวีขึ้น “☁️ ออนไลน์” หรือไม่ — ถ้าขึ้น “⚠️ ขาดการเชื่อมต่อ” ให้ตรวจเน็ตเครื่องนั้น</li>
+    <li>กด <b>Ctrl+F5</b> ที่ทีวี 1 ครั้ง (ให้ได้โค้ดล่าสุด) แล้วแตะจอเพื่อเปิดเสียง</li>
+    <li>คอมที่ต่อทีวีไม่ได้เข้าโหมดพักเครื่อง/ปิดจอ</li>
+  </ol>`)}
+$('#conn').onclick=()=>{renderChk();$('#dlgChk').showModal()};
+$('#dwarnChk').onclick=e=>{e.preventDefault();renderChk();$('#dlgChk').showModal()};
+$('#chkAgain').onclick=async()=>{$('#chkAgain').disabled=true;await Store.reconnect();await new Promise(r=>setTimeout(r,3500));await Store.reconnect();renderChk();conn();$('#chkAgain').disabled=false};
+$('#chkOpen').onclick=()=>window.open('display.html','pharmq_display');
+$('#chkTV').onclick=()=>{$('#dlgChk').close();$('#dlgTV').showModal()};
 function sendTV(type){const id=Date.now()+'-'+Math.random().toString(36).slice(2,6);
   Store.mutate(s=>{s.settings.cmd={id,type}});$('#dlgTV').close();
   toast(type==='hard'?'♻️ ส่งคำสั่งโหลดจอทีวีใหม่แล้ว':'🔄 ส่งคำสั่งรีเฟรชจอทีวีแล้ว — ทีวีจะรีเฟรชภายในไม่กี่วินาที')}

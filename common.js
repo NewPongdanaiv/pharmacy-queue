@@ -125,6 +125,18 @@
   }
   function remembered() { return !!ls(AUTH); }
 
+  /* ---------- ตัวจับเวลาที่ไม่ถูกเบราว์เซอร์ชะลอ ----------
+     แท็บที่ถูกย่อ/สลับไปหลัง Chrome/Edge จะชะลอ setTimeout เหลือนาทีละครั้ง → จอไม่ส่งสัญญาณ/เรียกคิวช้า
+     ใช้ Web Worker นับเวลาแทน (ไม่ถูกชะลอ) — ถ้าเครื่องไม่รองรับ ใช้ setTimeout ปกติ */
+  const wtimer = (() => {
+    try {
+      const w = new Worker(URL.createObjectURL(new Blob(['onmessage=e=>setTimeout(()=>postMessage(e.data.id),e.data.ms)'], { type: 'text/javascript' })));
+      let n = 0; const cbs = {};
+      w.onmessage = e => { const f = cbs[e.data]; delete cbs[e.data]; f && f(); };
+      return { set(fn, ms) { const id = ++n; cbs[id] = fn; w.postMessage({ id, ms }); return id; }, clear(id) { delete cbs[id]; } };
+    } catch (e) { return { set: (fn, ms) => setTimeout(fn, ms), clear: id => clearTimeout(id) }; }
+  })();
+
   /* ---------- Store: เครื่องเดียว (localStorage) หรือ ออนไลน์ (Google Apps Script) ---------- */
   const bc = 'BroadcastChannel' in window ? new BroadcastChannel('pharmq') : null;
   const Store = {
@@ -135,6 +147,7 @@
     emit() { this.listeners.forEach(cb => { try { cb(this.S); } catch (e) { console.error(e); } }); },
     /* จอแสดงผลออนไลน์ไหม — โหมดออนไลน์ดูว่า “สัญญาณจากจอ” ขยับอยู่หรือเปล่า (เทียบเวลาเครื่องตัวเอง)
        ไม่เอาเวลา Google ไปเทียบนาฬิกาคอม เพราะนาฬิกาคอมที่เพี้ยนเกิน 12 วิ จะขึ้น “ยังไม่เปิด” ตลอด */
+    displayAge() { const t = this.mode === 'local' ? (+ls(PING) || 0) : (this.pingSeen || 0); return t ? Date.now() - t : null; },
     displayAlive() { return this.mode === 'local' ? Date.now() - (+ls(PING) || 0) < 12000 : Date.now() - (this.pingSeen || 0) < 20000; },
 
     async init(role) {
@@ -144,7 +157,7 @@
         const reload = () => { this.S = normalize(JSON.parse(ls(KEY) || 'null')); this.emit(); };
         window.addEventListener('storage', e => { if (e.key === KEY) reload(); });
         if (bc) bc.onmessage = reload;
-        if (this.role === 'display') { ls(PING, Date.now()); setInterval(() => ls(PING, Date.now()), 3000); }
+        if (this.role === 'display') { const hb = () => { ls(PING, Date.now()); wtimer.set(hb, 3000); }; hb(); }
         this.emit(); return;
       }
       await this.poll(); this.emit();
@@ -158,11 +171,11 @@
       };
       let timer, running = false;
       const loop = async () => {
-        if (running) return; running = true; clearTimeout(timer);
-        try { await this.poll(); } finally { running = false; timer = setTimeout(loop, gap()); }
+        if (running) return; running = true; wtimer.clear(timer);
+        try { await this.poll(); } finally { running = false; timer = wtimer.set(loop, gap()); }
       };
       this.pollNow = loop;
-      timer = setTimeout(loop, gap());
+      timer = wtimer.set(loop, gap());
       document.addEventListener('visibilitychange', () => { if (!document.hidden) loop(); });
       ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => { if (Date.now() - this.lastChange > 600000) { this.lastChange = Date.now(); loop(); } }, { passive: true }));
     },
@@ -229,5 +242,5 @@
     }
   };
 
-  window.PQ = { CFG, AUTH, openCounters, CSTAT, THEMES, api, auth, setAuth, remembered, LIM, pad, esc, today, hhmm, clone, ls, ss, DEF_SET, fresh, normalize, TD, thaiNum, spokenQ, buildText, voices, thaiVoices, pickVoice, speak, chime, Store };
+  window.PQ = { wtimer, CFG, AUTH, openCounters, CSTAT, THEMES, api, auth, setAuth, remembered, LIM, pad, esc, today, hhmm, clone, ls, ss, DEF_SET, fresh, normalize, TD, thaiNum, spokenQ, buildText, voices, thaiVoices, pickVoice, speak, chime, Store };
 })();
