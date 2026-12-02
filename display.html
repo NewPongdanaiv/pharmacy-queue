@@ -110,8 +110,9 @@ footer{display:flex;align-items:center;background:var(--foot);border-top:1px sol
 .pop-card .t3{display:inline-block;margin-top:1vh;background:var(--amber);color:#3b2a00;font-weight:800;font-size:clamp(30px,4.6vw,92px);padding:.4vh 3vw;border-radius:999px}
 #updTV{position:fixed;left:1vw;bottom:calc(clamp(36px,5.4vh,64px) + .8vh);z-index:30;background:#1e40af;color:#fff;font:600 clamp(11px,.9vw,17px) Prompt;border-radius:999px;padding:.4vh 1vw;opacity:.9}
 #updTV[hidden]{display:none}
-#dnote{position:fixed;left:50%;top:2vh;transform:translate(-50%,-150%);z-index:50;background:rgba(0,0,0,.7);color:#fff;font:600 clamp(14px,1.4vw,26px) Prompt;padding:1vh 2vw;border-radius:999px;transition:transform .35s}
-#dnote.show{transform:translate(-50%,0)}
+#dnote{position:fixed;left:50%;top:2vh;transform:translate(-50%,-200%);opacity:0;visibility:hidden;z-index:50;background:rgba(0,0,0,.7);color:#fff;font:600 clamp(14px,1.4vw,26px) Prompt;padding:1vh 2vw;border-radius:999px;transition:transform .35s,opacity .35s,visibility .35s}
+#dnote.show{transform:translate(-50%,0);opacity:1;visibility:visible}
+#dnote:empty{display:none}
 /* start overlay */
 #start{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:radial-gradient(900px 500px at 50% 30%,var(--start1),var(--start2));color:#fff;cursor:pointer;text-align:center;padding:16px}
 #start.hide{display:none}
@@ -181,8 +182,8 @@ footer{display:flex;align-items:center;background:var(--foot);border-top:1px sol
   </div>
 </div>
 
-<script src="config.js?v=27"></script>
-<script src="common.js?v=27a"></script>
+<script src="config.js?v=28"></script>
+<script src="common.js?v=28"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 <script>
 const {Store,esc,buildText,speak,chime,thaiVoices}=PQ;
