@@ -164,6 +164,9 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
 .lg-card input{width:100%;font:500 18px Prompt;padding:12px 14px;border:2px solid var(--line);border-radius:12px;outline:none;color:var(--ink);margin-bottom:12px}
 .lg-card input:focus{border-color:var(--pri);box-shadow:0 0 0 4px var(--pri-l)}
 .lg-card .btn{width:100%;margin-top:14px;padding:13px;font-size:17px}
+.lg-rem{display:flex!important;align-items:flex-start;gap:8px;text-align:left;font-size:13px!important;color:var(--ink)!important;margin:-2px 0 4px!important;cursor:pointer;line-height:1.45}
+.lg-rem input{width:18px!important;height:18px;margin:1px 0 0!important;flex:none;accent-color:var(--pri)}
+.lg-rem small{display:block;color:var(--muted);font-size:11.5px}
 .lg-err{color:var(--red);font-size:14px;min-height:20px;margin-top:10px}
 .lg-card.shake{animation:shake .4s}
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
@@ -191,6 +194,7 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
     <p>โรงพยาบาลเขวาสินรินทร์ · กรุณาเข้าสู่ระบบ</p>
     <label for="lgUser">ชื่อผู้ใช้</label><input id="lgUser" autocomplete="username" autocapitalize="off" spellcheck="false" autofocus>
     <label for="lgPass">รหัสผ่าน</label><input id="lgPass" type="password" autocomplete="current-password">
+    <label class="lg-rem"><input type="checkbox" id="lgRem" checked><span>จดจำการเข้าสู่ระบบบนเครื่องนี้<small>เปิดแอปใหม่ไม่ต้องล็อกอิน · เครื่องส่วนกลางให้กดออกจากระบบเมื่อเลิกใช้</small></span></label>
     <button class="btn pri" type="submit">เข้าสู่ระบบ</button>
     <div class="lg-err" id="lgErr"></div>
     <button type="button" class="btn inst lg-inst" data-install hidden><img src="icons/icon-192.png?v=2" alt="">ติดตั้งเป็นแอปบนเครื่อง / มือถือ</button>
@@ -339,9 +343,9 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
     <div class="dlg-f"><span></span><button type="button" class="btn pri" onclick="document.getElementById('dlgInst').close()">เข้าใจแล้ว</button></div>
   </div>
 </dialog>
-<script src="config.js?v=10"></script>
-<script src="common.js?v=10"></script>
-<script src="install.js?v=10"></script>
+<script src="config.js?v=11"></script>
+<script src="common.js?v=11"></script>
+<script src="install.js?v=11"></script>
 <script>
 const {Store,esc,hhmm,today,fresh,DEF_SET,ls,ss,api,auth,setAuth,buildText,speak,voices}=PQ;
 const $=s=>document.querySelector(s);
@@ -360,7 +364,7 @@ async function doLogin(e){e.preventDefault();const u=$('#lgUser').value.trim(),p
   btn.disabled=true;btn.textContent='กำลังตรวจสอบ…';$('#lgErr').textContent='';
   let r;try{r=await api('login',{user:u,pass:p})}catch(x){r={ok:false,error:'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ต'}}
   btn.disabled=false;btn.textContent='เข้าสู่ระบบ';
-  if(r.ok){const me={token:r.token,user:r.user,name:r.name,role:r.role};setAuth(me);enter(me);if(r.mustChange)openPass(true)}
+  if(r.ok){const me={token:r.token,user:r.user,name:r.name,role:r.role};setAuth(me,$('#lgRem').checked);enter(me);if(r.mustChange)openPass(true)}
   else{$('#lgErr').textContent=r.error||'เข้าสู่ระบบไม่สำเร็จ';shake();$('#lgPass').select()}}
 $('#lgForm').addEventListener('submit',doLogin);
 function enter(me){ME=me;$('#login').classList.add('hide');applyRole();start()}
@@ -549,6 +553,9 @@ $('#mySel').onchange=e=>{const v=e.target.value;
   toast(v==='entry'?'📝 เครื่องนี้: ลงคิวอย่างเดียว':+v?'เครื่องนี้แสดงเฉพาะช่อง '+v:'เครื่องนี้แสดงทุกช่องที่เปิด')};
 $('#btnDisplay').onclick=()=>window.open('display.html','pharmq_display');
 $('#btnNewDay').onclick=()=>{if(confirm('ล้างคิวทั้งหมดเพื่อเริ่มวันใหม่?\n(การตั้งค่าจะยังคงอยู่)'))newDay()};
+/* ถามล้างคิวอัตโนมัติ (เปิดหน้าค้างข้ามคืน/เปิดเช้า): ล้างเฉพาะถ้ายังเป็นข้อมูลวันเก่าจริง ณ ตอนบันทึก
+   — กันกรณีกล่องถามค้างตั้งแต่เที่ยงคืน แล้วมีคนกด OK ตอนสาย ล้างคิวของวันนี้ทิ้ง */
+function newDayIfStale(d){Store.mutate(s=>{if(s.date===d)return;const n=fresh(s.seq);n.settings=Object.assign({},s.settings,{cstat:{}});n.date=d;Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,n)});toast('เริ่มวันใหม่แล้ว')}
 function newDay(){Store.mutate(s=>{const n=fresh(s.seq);n.settings=Object.assign({},s.settings,{cstat:{}});   /* วันใหม่: ล้างสถานะ ด่วน/ผู้ป่วยใน ที่ค้างไว้ */Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,n)});toast('เริ่มวันใหม่แล้ว')}
 
 /* ---------- settings ---------- */
@@ -587,19 +594,19 @@ async function start(){
   await Store.init('operator');
   const s=S();
   if(s.date!==today()){const has=s.waiting.length||s.done.length||s.missed.length||Object.values(s.serving).some(Boolean);
-    if(has&&confirm('พบข้อมูลคิวของวันที่ '+s.date+'\nต้องการล้างข้อมูลเพื่อเริ่มวันใหม่หรือไม่?'))newDay();else Store.mutate(x=>{x.date=today()})}
+    if(has&&confirm('พบข้อมูลคิวของวันที่ '+s.date+'\nต้องการล้างข้อมูลเพื่อเริ่มวันใหม่หรือไม่?'))newDayIfStale(today());else Store.mutate(x=>{x.date=today()})}
   render();setInterval(conn,3000);setInterval(render,30000);
   $('#qInput').focus();
 }
 /* โหมดเครื่องเดียว: ไม่มีระบบผู้ใช้ · ออนไลน์: F5 แท็บเดิมไม่ต้องล็อกอินใหม่ (เช็ก token กับเซิร์ฟเวอร์) */
 if(Store.mode==='local')enter({user:'local',name:'',role:'admin'});
-else{const a=auth();if(a.token)api('me').then(r=>{if(r.ok){enter(Object.assign(a,{name:r.name,role:r.role}));if(r.mustChange)openPass(true)}else setAuth(null)}).catch(()=>enter(a))}
+else{const a=auth();if(a.token)api('me').then(r=>{if(r.ok){const me=Object.assign(a,{name:r.name,role:r.role});setAuth(me,PQ.remembered());enter(me);if(r.mustChange)openPass(true)}else setAuth(null)}).catch(()=>enter(a))}
 
 /* เปิดหน้าค้างข้ามคืน → พอเปลี่ยนวันถามล้างคิว (ครั้งเดียว) */
 let askedDay=today();
 setInterval(()=>{if(!started)return;const d=today();if(d===askedDay)return;askedDay=d;const s=S();
   if(s.date===d)return;const has=s.waiting.length||s.done.length||s.missed.length||Object.values(s.serving).some(Boolean);
-  if(has&&confirm('ขึ้นวันใหม่แล้ว ('+d+')\nต้องการล้างคิวของเมื่อวานหรือไม่?'))newDay();else Store.mutate(x=>{x.date=d})},60000);
+  if(has&&confirm('ขึ้นวันใหม่แล้ว ('+d+')\nต้องการล้างคิวของเมื่อวานหรือไม่?'))newDayIfStale(d);else Store.mutate(x=>{x.date=d})},60000);
 </script>
 </body>
 </html>

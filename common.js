@@ -95,14 +95,20 @@
     const r = await fetch(CFG.gasUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: action, token: auth().token || '' }, body || {})) });
     return r.json();
   }
-  function auth() { try { return JSON.parse(ss(AUTH) || '{}') || {}; } catch (e) { return {}; } }
-  function setAuth(o) { ss(AUTH, o ? JSON.stringify(o) : null); }
+  /* token: sessionStorage (แท็บนี้) หรือ localStorage (ติ๊ก “จดจำ” — เปิดแอปใหม่ไม่ต้องล็อกอิน) */
+  function auth() { try { return JSON.parse(ss(AUTH) || ls(AUTH) || '{}') || {}; } catch (e) { return {}; } }
+  function setAuth(o, remember) {
+    try { localStorage.removeItem(AUTH); } catch (e) {}
+    ss(AUTH, o ? JSON.stringify(o) : null);
+    if (o && remember) ls(AUTH, JSON.stringify(o));
+  }
+  function remembered() { return !!ls(AUTH); }
 
   /* ---------- Store: เครื่องเดียว (localStorage) หรือ ออนไลน์ (Google Apps Script) ---------- */
   const bc = 'BroadcastChannel' in window ? new BroadcastChannel('pharmq') : null;
   const Store = {
     mode: CFG.gasUrl ? 'cloud' : 'local',
-    S: fresh(), serverS: fresh(), v: 0, pending: [], busy: false,
+    S: fresh(), serverS: fresh(), v: 0, pending: [], busy: false, gen: 0, lastChange: Date.now(),
     online: true, lastOk: 0, ping: 0, listeners: [], role: 'operator',
     on(cb) { this.listeners.push(cb); },
     emit() { this.listeners.forEach(cb => { try { cb(this.S); } catch (e) { console.error(e); } }); },
@@ -119,16 +125,28 @@
         this.emit(); return;
       }
       await this.poll(); this.emit();
-      const loop = async () => { await this.poll(); setTimeout(loop, this.role === 'display' ? Math.max(1000, CFG.pollMs * 0.75) : CFG.pollMs); };
-      setTimeout(loop, CFG.pollMs);
+      /* ความถี่ดึงข้อมูล: ปกติ 2 วิ (จอ 1.5 วิ) · เงียบเกิน 10 นาที (เช่น กลางคืน) ช้าลงเป็น 5 วิ
+         · หน้าลงข้อมูลที่ถูกย่อ/สลับแท็บ 10 วิ — ลดภาระ Apps Script */
+      const gap = () => {
+        let ms = this.role === 'display' ? Math.max(1000, CFG.pollMs * 0.75) : CFG.pollMs;
+        if (Date.now() - this.lastChange > 600000) ms = Math.max(ms, 5000);
+        if (this.role !== 'display' && document.hidden) ms = Math.max(ms, 10000);
+        return ms;
+      };
+      let timer;
+      const loop = async () => { clearTimeout(timer); await this.poll(); timer = setTimeout(loop, gap()); };
+      timer = setTimeout(loop, gap());
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) loop(); });
+      ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => { if (Date.now() - this.lastChange > 600000) { this.lastChange = Date.now(); loop(); } }, { passive: true }));
     },
 
     async poll() {
       if (this.busy) return;
       if (this.pending.length) { await this.flush(); return; }   // ส่งค้างจากเน็ตหลุด → ส่งซ้ำ
+      const g = this.gen;
       try {
         const r = await fetch(CFG.gasUrl + '?action=get&v=' + this.v + '&role=' + this.role + '&_=' + Date.now()).then(x => x.json());
-        if (this.busy) return;
+        if (this.busy || g !== this.gen) return;   // ระหว่างรอ มีการบันทึกใหม่แล้ว → ทิ้งผลเก่า (กันหน้าจอย้อนกลับ)
         this.online = true; this.lastOk = Date.now(); this.ping = +r.ping || 0;
         if (r.state !== undefined && (r.v !== this.v || !this.inited)) {
           this.serverS = normalize(r.state); this.v = r.v; this.inited = true; this.recompute();
@@ -140,7 +158,7 @@
     recompute() {
       const s = clone(this.serverS); this.pending.forEach(f => f(s));
       const n = normalize(s), js = JSON.stringify(n);
-      if (js !== this._js) { this._js = js; this.S = n; this.emit(); }
+      if (js !== this._js) { this._js = js; this.S = n; this.lastChange = Date.now(); this.emit(); }
     },
 
     /* fn(state) เปลี่ยนข้อมูลในสถานะ — ต้องไม่มีผลข้างเคียงอื่น */
@@ -149,7 +167,7 @@
         const s = normalize(JSON.parse(ls(KEY) || 'null')); fn(s); this.S = normalize(s);
         ls(KEY, JSON.stringify(this.S)); bc && bc.postMessage('u'); this.emit(); return Promise.resolve(true);
       }
-      this.pending.push(fn); fn(this.S); this.S = normalize(this.S); this._js = JSON.stringify(this.S); this.emit();
+      this.pending.push(fn); fn(this.S); this.S = normalize(this.S); this._js = JSON.stringify(this.S); this.lastChange = Date.now(); this.emit();
       return this.flush();
     },
     async flush() {
@@ -165,8 +183,8 @@
           try {
             const r = await fetch(CFG.gasUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'set', base: this.v, token: auth().token || '', state: st }) }).then(x => x.json());
             this.online = true; this.lastOk = Date.now();
-            if (r.ok) { this.serverS = st; this.v = r.v; this.pending.splice(0, fns.length); }
-            else if (r.conflict) { if (r.v >= 0) { this.serverS = normalize(r.state); this.v = r.v; } else await new Promise(z => setTimeout(z, 800)); }
+            if (r.ok) { this.gen++; this.serverS = st; this.v = r.v; this.pending.splice(0, fns.length); }
+            else if (r.conflict) { if (r.v >= 0) { this.gen++; this.serverS = normalize(r.state); this.v = r.v; } else await new Promise(z => setTimeout(z, 800)); }
             else { this.pending = []; this.serverS = r.state ? normalize(r.state) : this.serverS; PQ.onError && PQ.onError(r.error || 'บันทึกไม่สำเร็จ'); break; }
           } catch (e) { this.online = false; await new Promise(z => setTimeout(z, 1500)); }
         }
@@ -177,5 +195,5 @@
     }
   };
 
-  window.PQ = { CFG, AUTH, openCounters, CSTAT, api, auth, setAuth, LIM, pad, esc, today, hhmm, clone, ls, ss, DEF_SET, fresh, normalize, TD, thaiNum, spokenQ, buildText, voices, thaiVoices, pickVoice, speak, chime, Store };
+  window.PQ = { CFG, AUTH, openCounters, CSTAT, api, auth, setAuth, remembered, LIM, pad, esc, today, hhmm, clone, ls, ss, DEF_SET, fresh, normalize, TD, thaiNum, spokenQ, buildText, voices, thaiVoices, pickVoice, speak, chime, Store };
 })();
