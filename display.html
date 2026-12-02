@@ -162,14 +162,14 @@ footer{display:flex;align-items:center;background:var(--foot);border-top:1px sol
 <div id="start">
   <div>
     <div class="ic">🔊</div>
-    <h2>แตะหน้าจอเพื่อเริ่มใช้งานจอแสดงคิว</h2>
+    <h2 id="startH">แตะหน้าจอเพื่อเริ่มใช้งานจอแสดงคิว</h2>
     <p>เบราว์เซอร์ต้องได้รับการแตะ/คลิก 1 ครั้งก่อน จึงจะเปิดเสียงประกาศเรียกคิวได้</p>
     <p id="voiceWarn"></p>
   </div>
 </div>
 
-<script src="config.js?v=20"></script>
-<script src="common.js?v=20"></script>
+<script src="config.js?v=21"></script>
+<script src="common.js?v=21"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 <script>
 const {Store,esc,buildText,speak,chime,thaiVoices}=PQ;
@@ -265,6 +265,7 @@ if('speechSynthesis' in window){speechSynthesis.onvoiceschanged=voiceCheck;setTi
 let wl=null;async function wake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible')wl=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
 /* ?autostart=1 สำหรับเครื่องทีวีที่ตั้ง Edge ให้เล่นเสียงอัตโนมัติ (ดู README) */
+if(new URLSearchParams(location.search).get('tv')==='1')$('#startH').textContent='คลิกที่จอนี้ 1 ครั้ง เพื่อเปิดเสียงและแสดงเต็มจอ';
 if(new URLSearchParams(location.search).get('autostart')==='1'){audioOn=true;$('#start').classList.add('hide');wake()}
 $('#start').onclick=()=>{audioOn=true;$('#start').classList.add('hide');chime();wake();
   try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}
