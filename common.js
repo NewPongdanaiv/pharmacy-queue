@@ -2,6 +2,8 @@
  * ภก.พงศ์ดนัย วินิจฉัย · กลุ่มงานเภสัชกรรมและคุ้มครองผู้บริโภค โรงพยาบาลเขวาสินรินทร์
  */
 (function () {
+  /* เวอร์ชันของโค้ดชุดนี้ — ต้องตรงกับ version.json (เปลี่ยนทั้ง 2 ที่ทุกครั้งที่อัปเดต) */
+  const APP_VER = '27';
   const CFG = Object.assign({ gasUrl: '', pollMs: 2000 }, window.PHARMQ_CONFIG || {});
   const KEY = 'pharmq_state_v2', PING = 'pharmq_display_ping', AUTH = 'pharmq_auth';
   const LIM = { done: 200, missed: 100, calls: 20, waiting: 300 };
@@ -247,5 +249,18 @@
     }
   };
 
-  window.PQ = { wtimer, CFG, AUTH, openCounters, CSTAT, THEMES, api, auth, setAuth, remembered, LIM, pad, esc, today, hhmm, clone, ls, ss, DEF_SET, fresh, normalize, TD, thaiNum, spokenQ, buildText, voices, thaiVoices, pickVoice, speak, chime, Store };
+  /* ===== ตรวจอัปเดต: ถาม version.json ทุก 60 วิ (ไม่ผ่าน cache) → มีเวอร์ชันใหม่ เรียก cb(เลขใหม่) ===== */
+  function watchUpdate(cb) {
+    let told = '';
+    const chk = async () => {
+      try {
+        const r = await fetch('version.json?_=' + Date.now(), { cache: 'no-store' });
+        if (r.ok) { const j = await r.json(); const nv = String(j.v || ''); if (nv && nv !== APP_VER && nv !== told) { told = nv; cb(nv); } }
+      } catch (e) {}
+      wtimer.set(chk, CFG.updMs || 60000);
+    };
+    wtimer.set(chk, Math.min(15000, CFG.updMs || 15000));
+  }
+
+  window.PQ = { APP_VER, watchUpdate, wtimer, CFG, AUTH, openCounters, CSTAT, THEMES, api, auth, setAuth, remembered, LIM, pad, esc, today, hhmm, clone, ls, ss, DEF_SET, fresh, normalize, TD, thaiNum, spokenQ, buildText, voices, thaiVoices, pickVoice, speak, chime, Store };
 })();

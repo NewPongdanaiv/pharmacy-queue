@@ -1,7 +1,7 @@
 /* Service worker — ทำให้ติดตั้งเป็นแอปได้
  * โหลดจากเน็ตก่อนเสมอ (ได้โค้ดล่าสุด) · ถ้าเน็ตหลุดใช้ไฟล์ที่เคยโหลดไว้แทน
  * ข้อมูลคิว (Google Apps Script) ไม่ผ่าน cache นี้ */
-const CACHE = 'pharmq-v3';
+const CACHE = 'pharmq-v4';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())

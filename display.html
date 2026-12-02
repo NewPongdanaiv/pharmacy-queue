@@ -108,6 +108,8 @@ footer{display:flex;align-items:center;background:var(--foot);border-top:1px sol
 .pop-card .t1{font-size:clamp(22px,3vw,60px);color:var(--popt);font-weight:500}
 .pop-card .t2{font-size:clamp(120px,22vw,440px);font-weight:800;line-height:.95;color:#fff;text-shadow:0 10px 40px rgba(0,0,0,.35);font-variant-numeric:tabular-nums}
 .pop-card .t3{display:inline-block;margin-top:1vh;background:var(--amber);color:#3b2a00;font-weight:800;font-size:clamp(30px,4.6vw,92px);padding:.4vh 3vw;border-radius:999px}
+#updTV{position:fixed;left:1vw;bottom:calc(clamp(36px,5.4vh,64px) + .8vh);z-index:30;background:#1e40af;color:#fff;font:600 clamp(11px,.9vw,17px) Prompt;border-radius:999px;padding:.4vh 1vw;opacity:.9}
+#updTV[hidden]{display:none}
 #dnote{position:fixed;left:50%;top:2vh;transform:translate(-50%,-150%);z-index:50;background:rgba(0,0,0,.7);color:#fff;font:600 clamp(14px,1.4vw,26px) Prompt;padding:1vh 2vw;border-radius:999px;transition:transform .35s}
 #dnote.show{transform:translate(-50%,0)}
 /* start overlay */
@@ -164,6 +166,7 @@ footer{display:flex;align-items:center;background:var(--foot);border-top:1px sol
   <div class="credit">พัฒนาโดย ภก.พงศ์ดนัย วินิจฉัย · กลุ่มงานเภสัชกรรมฯ รพ.เขวาสินรินทร์</div>
 </footer>
 
+<div id="updTV" hidden>🆕 มีอัปเดต — กด Ctrl+F5 ที่จอนี้</div>
 <div class="status"><span id="stNet"></span><button id="btnFs">⛶ เต็มจอ</button><button id="btnTest">🔊 ทดสอบ</button></div>
 
 <div id="dnote"></div>
@@ -178,8 +181,8 @@ footer{display:flex;align-items:center;background:var(--foot);border-top:1px sol
   </div>
 </div>
 
-<script src="config.js?v=26"></script>
-<script src="common.js?v=26"></script>
+<script src="config.js?v=27"></script>
+<script src="common.js?v=27a"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 <script>
 const {Store,esc,buildText,speak,chime,thaiVoices}=PQ;
@@ -237,7 +240,7 @@ function net(){const el=$('#stNet');if(Store.mode==='local'){el.textContent='�
 async function play(){
   if(playing)return;playing=true;const g=++playGen;
   while(queue.length&&g===playGen){
-    const x=queue.shift(),s=Store.S.settings;nowPlaying=x;
+    const x=queue.shift(),s=Store.S.settings;nowPlaying=x;lastCallAt=Date.now();
     $('#popNum').textContent=x.q;$('#popCtr').textContent='รับยาช่อง '+x.c;$('#pop').classList.add('show');
     $('#hero').classList.remove('flash');void $('#hero').offsetWidth;$('#hero').classList.add('flash');
     if(audioOn){
@@ -275,7 +278,20 @@ if('speechSynthesis' in window){speechSynthesis.onvoiceschanged=voiceCheck;setTi
 let wl=null;async function wake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible')wl=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
 /* ?autostart=1 สำหรับเครื่องทีวีที่ตั้ง Edge ให้เล่นเสียงอัตโนมัติ (ดู README) */
-const TVMODE=new URLSearchParams(location.search).get('tv')==='1';
+const TVMODE=new URLSearchParams(location.search).get('tv')==='1',AUTOSTART=new URLSearchParams(location.search).get('autostart')==='1';
+/* เปิดจากปุ่มในหน้าจ่ายยา → ผูกกับหน้าจ่ายยาเครื่องนั้น ให้ขึ้นแถบ “กด Enter” (ใช้ตอนโหลดใหม่/อัปเดต) */
+if(TVMODE&&window.opener){let n=0;const link=()=>{try{if(window.opener&&!window.opener.closed&&typeof window.opener.watchTV==='function'){window.opener.watchTV(window);return}}catch(e){}if(++n<40)setTimeout(link,1000)};setTimeout(link,800)}
+/* อัปเดตอัตโนมัติ:
+   - เปิดด้วยไฟล์ .bat (autostart) → โหลดใหม่เองตอนว่าง (ไม่มีประกาศค้าง และไม่มีการเรียกใน 30 วิล่าสุด) เสียงยังใช้ได้
+   - เปิดจากปุ่มในหน้าจ่ายยา → อัปเดตพร้อมหน้าจ่ายยาเมื่อกด “อัปเดตตอนนี้”
+   - แบบอื่น → ขึ้นป้ายเล็กมุมจอให้กด Ctrl+F5 */
+let lastCallAt=0;
+PQ.watchUpdate(nv=>{
+  /* โหลดใหม่ไปแล้วรอบหนึ่งแต่ยังได้โค้ดเก่า (GitHub ยังอัปเดตไม่ทั่ว) → ไม่วนโหลดซ้ำ แสดงป้ายแทน */
+  if(!AUTOSTART||PQ.ss('pharmq_upd_try')===nv){$('#updTV').hidden=false;return}
+  const tryReload=()=>{if(!playing&&!queue.length&&Date.now()-lastCallAt>30000){PQ.ss('pharmq_upd_try',nv);note('🆕 กำลังอัปเดตระบบ…');setTimeout(()=>location.reload(),1500)}else setTimeout(tryReload,5000)};
+  tryReload();
+});
 if(TVMODE)$('#startH').innerHTML='กด <span style="background:#fbbf24;color:#3b2a00;border-radius:.6vw;padding:0 1vw">Enter</span> ที่คีย์บอร์ด 1 ครั้ง<br><small style="font-size:.6em;opacity:.85">(หรือคลิกที่จอนี้) เพื่อเปิดเสียงและแสดงเต็มจอ</small>';
 else $('#startH').innerHTML='แตะหน้าจอ หรือกด Enter เพื่อเริ่มใช้งานจอแสดงคิว';
 if(new URLSearchParams(location.search).get('autostart')==='1'){audioOn=true;$('#start').classList.add('hide');wake()}
