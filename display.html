@@ -182,8 +182,8 @@ footer{display:flex;align-items:center;background:var(--foot);border-top:1px sol
   </div>
 </div>
 
-<script src="config.js?v=28"></script>
-<script src="common.js?v=28"></script>
+<script src="config.js?v=29"></script>
+<script src="common.js?v=29"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 <script>
 const {Store,esc,buildText,speak,chime,thaiVoices}=PQ;
@@ -203,7 +203,8 @@ function render(s){
   $('#hName').textContent=st.hospital;$('#hDept').textContent=st.dept||'ห้องจ่ายยา';
   /* hero = latest call still being served */
   /* คิวที่เรียกล่าสุดที่ยังอยู่ที่ช่อง (ถ้าช่องล่าสุดกดรับยาแล้ว จะแสดงคิวก่อนหน้าที่ยังเรียกอยู่) */
-  let last=null;for(let i=s.calls.length-1;i>=0;i--){const x=s.calls[i];if(s.serving[x.c]&&s.serving[x.c].q===x.q){last=x;break}}
+  /* จอใหญ่: คิวล่าสุดที่ยังเรียกอยู่ — ข้ามช่องที่ตั้งสถานะไว้ (ไม่โชว์เลขค้าง) */
+  const stc=st.cstat||{};let last=null;for(let i=s.calls.length-1;i>=0;i--){const x=s.calls[i];if(s.serving[x.c]&&s.serving[x.c].q===x.q&&!(PQ.CSTAT[stc[x.c]])){last=x;break}}
   const live=!!last;
   const hero=$('#hero');
   if(live){hero.classList.remove('idle');$('#heroLbl').textContent='ขอเชิญหมายเลข';$('#heroNum').textContent=last.q;$('#heroCtr').textContent='รับยาที่ช่อง '+last.c}
@@ -211,8 +212,8 @@ function render(s){
   /* counters */
   const open=PQ.openCounters(st),cst=st.cstat||{};$('#ctrs').style.gridTemplateColumns=`repeat(${Math.min(open.length,5)},1fr)`;
   let h='';for(const c of open){const v=s.serving[c];const nw=v&&(!prevServing[c]||prevServing[c]!==v.q);const k=cst[c],L=k&&PQ.CSTAT[k];
-    if(L){h+=v?`<div class="ctr-card busy st-${k} ${nw?'new':''}"><div class="c">ช่อง ${c}</div><div class="q">${esc(v.q)}</div><div class="st">${L.i} ${L.t}</div></div>`
-             :`<div class="ctr-card busy stonly st-${k}"><div class="c">ช่อง ${c}</div><div class="q">${L.i}<br>กำลัง${L.t}</div></div>`;continue}
+    /* ช่องที่ตั้งสถานะ (ด่วน/ผู้ป่วยใน/ให้คำปรึกษา) → แสดงเฉพาะสถานะ ไม่แสดงเลขคิวที่ค้างอยู่ */
+    if(L){h+=`<div class="ctr-card busy stonly st-${k}"><div class="c">ช่อง ${c}</div><div class="q">${L.i}<br>กำลัง${L.t}</div></div>`;continue}
     h+=`<div class="ctr-card ${v?'busy':''} ${nw?'new':''}"><div class="c">ช่อง ${c}</div><div class="q">${v?esc(v.q):'—'}</div></div>`}
   $('#ctrs').innerHTML=h;prevServing={};for(const c of open)prevServing[c]=s.serving[c]?s.serving[c].q:null;
   /* waiting */
