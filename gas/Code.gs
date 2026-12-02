@@ -131,7 +131,7 @@ function listUsers_() {
 
 function saveUser_(me, b) {
   const user = normUser_(b.user);
-  if (!/^[a-z0-9._-]{3,30}$/.test(user)) return { ok: false, error: 'ชื่อผู้ใช้ใช้ได้เฉพาะ a-z 0-9 . _ - ยาว 3–30 ตัว' };
+  if (!/^[a-z0-9._-]{2,30}$/.test(user)) return { ok: false, error: 'ชื่อผู้ใช้ใช้ได้เฉพาะ a-z 0-9 . _ - ยาว 2–30 ตัว' };
   const role = b.role === 'admin' ? 'admin' : 'staff';
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {

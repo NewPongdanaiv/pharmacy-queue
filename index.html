@@ -320,7 +320,7 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
     <form class="ufrm" id="uForm" autocomplete="off">
       <h3 id="uTitle">➕ เพิ่มผู้ใช้</h3>
       <div class="fgrid">
-        <label>ชื่อผู้ใช้ (a-z 0-9 . _ -)<input name="user" required pattern="[A-Za-z0-9._\-]{3,30}" autocapitalize="off" spellcheck="false"></label>
+        <label>ชื่อผู้ใช้ (a-z 0-9 . _ -)<input name="user" required pattern="[A-Za-z0-9._\-]{2,30}" title="ภาษาอังกฤษ ตัวเลข . _ - ยาว 2–30 ตัว" autocapitalize="off" spellcheck="false"></label>
         <label>ชื่อ-สกุล / ตำแหน่ง<input name="name" placeholder="เช่น ภก.สมชาย"></label>
         <label>รหัสผ่าน<input name="pass" type="password" autocomplete="new-password" placeholder="อย่างน้อย 4 ตัว"></label>
         <label>สิทธิ์<select name="role"><option value="staff">เจ้าหน้าที่ (ลงคิว/เรียกคิว)</option><option value="admin">แอดมิน (+ตั้งค่า, จัดการผู้ใช้)</option></select></label>
