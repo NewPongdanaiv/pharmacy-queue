@@ -89,7 +89,7 @@
           o.connect(g).connect(actx.destination); o2.connect(g2).connect(actx.destination);
           o.start(now + d); o.stop(now + d + 1.4); o2.start(now + d); o2.stop(now + d + 0.7);
         });
-        setTimeout(res, 1500);
+        setTimeout(res, 850);
       } catch (e) { res(); }
     });
   }
@@ -160,19 +160,23 @@
         if (this.role === 'display') { const hb = () => { ls(PING, Date.now()); wtimer.set(hb, 3000); }; hb(); }
         this.emit(); return;
       }
+      if (bc) bc.onmessage = e => { if (e.data === 'poll' && this.pollNow) this.pollNow(); };   // บันทึกแล้วบนเครื่องเดียวกัน → ดึงทันที
       await this.poll(); this.emit();
       /* ความถี่ดึงข้อมูล: ปกติ 2 วิ (จอ 1.5 วิ) · เงียบเกิน 10 นาที (เช่น กลางคืน) ช้าลงเป็น 5 วิ
          · หน้าลงข้อมูลที่ถูกย่อ/สลับแท็บ 10 วิ — ลดภาระ Apps Script */
       const gap = () => {
-        let ms = this.role === 'display' ? Math.max(1000, CFG.pollMs * 0.75) : CFG.pollMs;
-        if (Date.now() - this.lastChange > 600000) ms = Math.max(ms, 5000);
+        const h = new Date().getHours(), work = h >= 6 && h < 20;   // 06:00–20:00 = เวลาทำการ
+        let ms = this.role === 'display' ? (work ? 1000 : Math.max(1000, CFG.pollMs * 0.75)) : CFG.pollMs;
+        /* จอแสดงผลช่วงเวลาทำการ: เร็วตลอด (ไม่ชะลอแม้คนไข้ซา) · นอกเวลา/หน้าลงข้อมูลที่เงียบ: ชะลอ 5 วิ */
+        if (Date.now() - this.lastChange > 600000 && !(this.role === 'display' && work)) ms = Math.max(ms, 5000);
         if (this.role !== 'display' && document.hidden) ms = Math.max(ms, 10000);
         return ms;
       };
       let timer, running = false;
+      let again = false;
       const loop = async () => {
-        if (running) return; running = true; wtimer.clear(timer);
-        try { await this.poll(); } finally { running = false; timer = wtimer.set(loop, gap()); }
+        if (running) { again = true; return; } running = true; wtimer.clear(timer);
+        try { await this.poll(); } finally { running = false; const now = again; again = false; timer = wtimer.set(loop, now ? 0 : gap()); }
       };
       this.pollNow = loop;
       timer = wtimer.set(loop, gap());
@@ -236,6 +240,7 @@
           } catch (e) { this.online = false; this.lastErr = netErr(e); this.emit(); break; }
         }
         this.busy = false; this.recompute();
+        if (!failed && tries && bc) bc.postMessage('poll');   // จอแสดงผลที่เปิดบนเครื่องนี้ ดึงข้อมูลใหม่ทันที ไม่ต้องรอรอบ
         return !this.pending.length && !failed;   // true = ถึงเซิร์ฟเวอร์แล้วจริง
       })();
       return this.busyP;
