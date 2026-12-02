@@ -168,8 +168,8 @@ footer{display:flex;align-items:center;background:var(--foot);border-top:1px sol
   </div>
 </div>
 
-<script src="config.js?v=19"></script>
-<script src="common.js?v=19"></script>
+<script src="config.js?v=20"></script>
+<script src="common.js?v=20"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 <script>
 const {Store,esc,buildText,speak,chime,thaiVoices}=PQ;
@@ -179,7 +179,7 @@ function tick(){const d=new Date();$('#clk').textContent=PQ.pad(d.getHours())+':
   $('#dte').textContent='วัน'+TH_DAY[d.getDay()]+'ที่ '+d.getDate()+' '+TH_MON[d.getMonth()]+' '+(d.getFullYear()+543)}
 setInterval(tick,1000);tick();
 
-let lastId=null,prevServing={},marqueeTxt='',audioOn=false,lastCmd=undefined,playGen=0;
+let nowPlaying=null,lastId=null,prevServing={},marqueeTxt='',audioOn=false,lastCmd=undefined,playGen=0;
 const queue=[];let playing=false;
 let nt;function note(m){const el=$('#dnote');el.textContent=m;el.classList.add('show');clearTimeout(nt);nt=setTimeout(()=>el.classList.remove('show'),3500)}
 
@@ -218,7 +218,8 @@ function render(s){
   const maxId=s.calls.reduce((a,x)=>Math.max(a,x.id),0);
   if(lastId===null||maxId<lastId){lastId=maxId}
   else{const nw=s.calls.filter(x=>x.id>lastId).sort((a,b)=>a.id-b.id).slice(-3);   // เน็ตหลุดนาน → ประกาศเฉพาะ 3 คิวล่าสุด
-    nw.forEach(x=>queue.push(x));lastId=maxId;play()}
+    /* ไม่ประกาศซ้ำ: คิว+ช่องเดียวกันที่กำลังประกาศหรือรอประกาศอยู่แล้ว → ข้าม */
+    nw.forEach(x=>{if(queue.some(y=>y.q===x.q&&y.c===x.c)||(nowPlaying&&nowPlaying.q===x.q&&nowPlaying.c===x.c))return;queue.push(x)});lastId=maxId;play()}
   net();
 }
 function net(){const el=$('#stNet');if(Store.mode==='local'){el.textContent='💻 เครื่องเดียว';el.className=''}else{el.textContent=Store.online?'☁️ ออนไลน์':'⚠️ ขาดการเชื่อมต่อ';el.className=Store.online?'':'off'}}
@@ -226,7 +227,7 @@ function net(){const el=$('#stNet');if(Store.mode==='local'){el.textContent='�
 async function play(){
   if(playing)return;playing=true;const g=++playGen;
   while(queue.length&&g===playGen){
-    const x=queue.shift(),s=Store.S.settings;
+    const x=queue.shift(),s=Store.S.settings;nowPlaying=x;
     $('#popNum').textContent=x.q;$('#popCtr').textContent='รับยาช่อง '+x.c;$('#pop').classList.add('show');
     $('#hero').classList.remove('flash');void $('#hero').offsetWidth;$('#hero').classList.add('flash');
     if(audioOn){
@@ -234,10 +235,10 @@ async function play(){
       const txt=buildText(x.q,x.c,s);
       for(let i=0;i<(s.repeat||1);i++){await speak(txt,s);await new Promise(r=>setTimeout(r,500))}
     }else await new Promise(r=>setTimeout(r,4000));
-    $('#pop').classList.remove('show');
+    $('#pop').classList.remove('show');nowPlaying=null;
     await new Promise(r=>setTimeout(r,600));
   }
-  if(g===playGen)playing=false;
+  if(g===playGen){playing=false;nowPlaying=null}
 }
 
 /* ===== คำสั่งรีเฟรชจากหน้าลงข้อมูล (คนละเครื่องได้) =====
@@ -245,7 +246,7 @@ async function play(){
    hard = โหลดหน้าใหม่ทั้งหมด (ถ้าทีวีไม่ได้ตั้งเปิดเสียงอัตโนมัติ ต้องแตะจอ 1 ครั้ง) */
 async function softRefresh(){
   note('🔄 กำลังรีเฟรชจอแสดงผล…');
-  playGen++;playing=false;queue.length=0;$('#pop').classList.remove('show');
+  playGen++;playing=false;nowPlaying=null;queue.length=0;$('#pop').classList.remove('show');
   try{speechSynthesis.cancel();speechSynthesis.resume()}catch(e){}
   marqueeTxt='';prevServing={};
   await Store.resync();

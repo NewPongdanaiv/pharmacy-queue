@@ -153,6 +153,9 @@ body.disp.addopen .input-card{display:block}
 .ochk input{display:none}
 .ochk span{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;border:1.5px solid var(--line);font:600 16px Prompt;color:var(--muted);cursor:pointer;background:#fff;user-select:none}
 .ochk input:checked+span{background:var(--pri);border-color:var(--pri);color:#fff}
+.counter.ann .cq{animation:annp 1s ease-in-out infinite}
+@keyframes annp{50%{color:var(--pri)}}
+.rcb:disabled{opacity:1!important;color:var(--pri-d);background:var(--pri-l);border-color:transparent;font-weight:600}
 .row3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .row3 .btn{padding:8px 4px;font-size:13px}
 .btn.ok:hover:not(:disabled){border-color:var(--green);color:var(--green);background:var(--green-l)}
@@ -405,9 +408,9 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
     <div class="dlg-f"><span></span><button type="button" class="btn pri" onclick="document.getElementById('dlgInst').close()">เข้าใจแล้ว</button></div>
   </div>
 </dialog>
-<script src="config.js?v=19"></script>
-<script src="common.js?v=19"></script>
-<script src="install.js?v=19"></script>
+<script src="config.js?v=20"></script>
+<script src="common.js?v=20"></script>
+<script src="install.js?v=20"></script>
 <script>
 const {Store,esc,hhmm,today,fresh,DEF_SET,ls,ss,api,auth,setAuth,buildText,speak,voices}=PQ;
 const $=s=>document.querySelector(s);
@@ -526,13 +529,30 @@ function addQueues(text){
     else toast('✓ บันทึกคิว '+added.join(', ')+' แล้ว');
   });
 }
+/* ===== กันเรียกซ้ำระหว่างทีวีกำลังประกาศ =====
+   ระยะประกาศโดยประมาณ = กระดิ่ง + (จำนวนรอบ × ~4.5 วิ) → ระหว่างนี้ “เรียกซ้ำ” กดไม่ได้
+   เวลาเริ่มนับจากตอนที่เครื่องนี้เห็นการเรียกครั้งนั้น (ไม่พึ่งนาฬิกาเครื่องอื่น) */
+const callSeen={};let callSeeded=false;
+const annMs=()=>{const st=S().settings;return 3000+(st.repeat||1)*4500};
+function seeCalls(){const s=S();s.calls.forEach(x=>{if(!(x.id in callSeen))callSeen[x.id]=callSeeded?Date.now():0});if(Store.mode!=='cloud'||Store.inited)callSeeded=true}
+function annLeft(c){let last=0;S().calls.forEach(x=>{if(String(x.c)===String(c))last=Math.max(last,callSeen[x.id]||0)});const left=last+annMs()-Date.now();return left>0?left:0}
+/* ยืนยันด้วยการกดซ้ำ (ภายใน 4 วิ) */
+/* กดรัว ๆ (ห่างกันไม่ถึง 0.7 วิ) ไม่นับเป็นการยืนยัน — ต้องตั้งใจกดอีกครั้ง */
+const armed={};function confirm2(k,msg){const n=Date.now(),d=armed[k]?n-armed[k]:1e9;if(d<700)return false;if(d<4000){delete armed[k];return true}armed[k]=n;toast(msg,true);return false}
+
 /* กันกดเบิ้ล/ดับเบิลคลิก: ปุ่มเรียกของแต่ละช่องกดซ้ำได้หลัง 1.2 วินาที */
 const lastAct={};
 function guard(k,ms){const n=Date.now();if(lastAct[k]&&n-lastAct[k]<(ms||1200))return false;lastAct[k]=n;return true}
-function callQ(q,c){if(!guard('c'+c))return;const t=Date.now(),re=S().serving[c]&&S().serving[c].q===q,r={};
+function callQ(q,c){const cur=S().serving[c],re=cur&&cur.q===q,left=annLeft(c);
+  if(re&&left)return toast('🔊 กำลังประกาศคิว '+q+' อยู่ — เรียกซ้ำได้อีกใน '+Math.ceil(left/1000)+' วินาที',true);
+  if(!re&&cur&&left&&!confirm2('q'+c,'⚠️ ช่อง '+c+' เพิ่งเรียกคิว '+cur.q+' ยังประกาศไม่จบ — กดอีกครั้งเพื่อยืนยันเรียกคิว '+q))return;
+  if(!guard('c'+c))return;const t=Date.now(),r={};
   Store.mutate(s=>{r.ok=doCall(s,q,c,t)}).then(()=>{if(r.ok===false)toast('คิว '+q+' ถูกเรียก/เปลี่ยนสถานะจากเครื่องอื่นแล้ว',true)});
   pulse(c);toast((re?'🔁 เรียกซ้ำ ':'📢 เรียกคิว ')+q+' → ช่อง '+c)}
-function callNext(c){if(blocked())return;if(!guard('c'+c))return;if(!S().waiting.length)return toast('ไม่มีคิวรอ',true);const q=S().waiting[0].q,t=Date.now(),r={};
+function callNext(c){if(blocked())return;if(!S().waiting.length)return toast('ไม่มีคิวรอ',true);
+  const cur=S().serving[c],left=annLeft(c);
+  if(cur&&left&&!confirm2('n'+c,'⚠️ ช่อง '+c+' เพิ่งเรียกคิว '+cur.q+' ยังประกาศไม่จบ — กด “เรียกคิวถัดไป” อีกครั้งเพื่อยืนยันข้ามไปคิว '+S().waiting[0].q))return;
+  if(!guard('c'+c))return;const q=S().waiting[0].q,t=Date.now(),r={};
   Store.mutate(s=>{r.q=null;if(s.waiting.length){r.q=s.waiting[0].q;doCall(s,r.q,c,t)}}).then(()=>{
     if(r.q!==q)toast(r.q?'คิว '+q+' ถูกเรียกจากเครื่องอื่นแล้ว → ช่อง '+c+' ได้คิว '+r.q+' แทน':'คิวรอหมดแล้ว (เครื่องอื่นเรียกไปแล้ว)',true)});
   pulse(c);toast('📢 เรียกคิว '+q+' → ช่อง '+c)}
@@ -566,7 +586,13 @@ function srchHint(s,k,arr){if(!k||arr.some(x=>x.q===k))return'';const w=where(s,
   el.addEventListener('keydown',e=>{if(e.key==='Escape'){el.value='';el.dispatchEvent(new Event('input'))}})});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-clr]');if(!b)return;const el=$('#'+b.dataset.clr);el.value='';el.dispatchEvent(new Event('input'));el.focus()});
 
+function tickAnn(){document.querySelectorAll('.counter').forEach(card=>{const c=card.dataset.c,b=card.querySelector('.rcb');if(!b)return;
+  const v=S().serving[c],left=v?annLeft(c):0;card.classList.toggle('ann',!!left);
+  if(left){b.disabled=true;b.textContent='🔊 กำลังประกาศ '+Math.ceil(left/1000)}else{b.disabled=!v;b.textContent='🔁 เรียกซ้ำ'}})}
+setInterval(tickAnn,500);
+
 function render(){
+  seeCalls();
   const s=S(),st=s.settings,open=PQ.openCounters(st),cst=st.cstat||{};
   $('#hName').textContent=st.hospital+' · '+st.dept;
   $('#stW').textContent=$('#wCount').textContent=s.waiting.length;
@@ -586,7 +612,7 @@ function render(){
       <div class="cmeta">${v?'เรียกเมื่อ '+hhmm(v.t)+' · '+(v.n||1)+' ครั้ง'+(v.u?' · '+esc(v.u):''):'ยังไม่มีคิว'}</div>
       <button class="btn pri big" data-act="next" data-c="${c}" ${nextQ?'':'disabled'}>📢 เรียกคิวถัดไป${nextQ?' ('+esc(nextQ)+')':''}</button>
       <div class="row3">
-        <button class="btn" data-act="recall" data-c="${c}" ${v?'':'disabled'}>🔁 เรียกซ้ำ</button>
+        <button class="btn rcb" data-act="recall" data-c="${c}" ${v?'':'disabled'}>🔁 เรียกซ้ำ</button>
         <button class="btn ok" data-act="done" data-c="${c}" ${v?'':'disabled'}>✓ รับยาแล้ว</button>
         <button class="btn no" data-act="noshow" data-c="${c}" ${v?'':'disabled'}>✗ ไม่มา</button>
       </div></div>`}
@@ -594,7 +620,7 @@ function render(){
   const DM=!EM&&open.includes(myCounter());document.body.classList.toggle('disp',DM);if(!DM)document.body.classList.remove('addopen');
   $('#addQ').textContent=document.body.classList.contains('addopen')?'✕ ปิดช่องลงคิว':'➕ ลงคิว';
   if(EM){h='<div class="ro" style="grid-column:1/-1">'+open.map(c=>{const v=s.serving[c],k=cst[c];return`<div><small>ช่อง ${c}</small><b>${v?esc(v.q):'—'}</b>${k?`<div class="s ${k}">${PQ.CSTAT[k].i} ${PQ.CSTAT[k].t}</div>`:''}</div>`}).join('')+'</div>'}
-  $('#counters').innerHTML=h;
+  $('#counters').innerHTML=h;tickAnn();
   const m=myCounter(),opts=['<option value="0">ทุกช่องที่เปิด ('+open.join(', ')+')</option>'].concat(open.map(c=>`<option value="${c}">เฉพาะช่อง ${c}</option>`),['<option value="entry">📝 ลงคิวอย่างเดียว (ไม่มีปุ่มจ่ายยา)</option>']);
   const sel=$('#mySel'),html=opts.join('');if(sel.dataset.h!==html){sel.innerHTML=html;sel.dataset.h=html}sel.value=EM?'entry':String(open.includes(m)?m:0);
   $('#openHint').textContent='ช่องที่เปิดวันนี้: '+open.join(', ')+(isAdmin()?' (แก้ได้ที่ ⚙️ ตั้งค่า)':'');
