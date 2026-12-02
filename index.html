@@ -52,6 +52,12 @@ main.grid{display:grid;grid-template-columns:minmax(330px,390px) 1fr;gap:18px;pa
 .card-h{flex-wrap:wrap;gap:8px}.card-h h2{white-space:nowrap}
 .card-h .hr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
 .mini{white-space:nowrap}
+.srch{display:flex;gap:6px;margin:-2px 0 10px}
+.srch input{flex:1;min-width:0;font:500 14px Prompt;padding:7px 11px;border:1px solid var(--line);border-radius:10px;outline:none;color:var(--ink);background:#fbfdfd}
+.srch input:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-l);background:#fff}
+.srch .mini{visibility:hidden}.srch.on .mini{visibility:visible}
+.sh{list-style:none;font:500 13px Prompt;color:var(--pri-d);background:var(--pri-l);border-radius:10px;padding:7px 10px}
+.qi.hit{outline:2px solid var(--pri);outline-offset:-2px}
 .seg{display:inline-flex;background:#f1f5f6;border-radius:9px;padding:2px;gap:2px}
 .seg button{font:500 12px Prompt;border:0;background:none;border-radius:7px;padding:4px 9px;cursor:pointer;color:var(--muted);white-space:nowrap}
 .seg button:hover{color:var(--ink)}
@@ -244,6 +250,7 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
     </div>
     <div class="card">
       <div class="card-h"><h2>⏳ คิวที่รอรับยา</h2><span class="hr"><button class="mini addq" id="addQ" title="เปิดช่องลงคิวชั่วคราว">➕ ลงคิว</button><span class="badge" id="wCount">0</span><span class="seg" data-seg="w"><button data-col="w" data-lv="0" title="แสดงทั้งหมด">ทั้งหมด</button><button data-col="w" data-lv="1" title="แสดง 3 คิวแรก">3 คิว</button><button data-col="w" data-lv="2" title="ซ่อนรายการ">ซ่อน</button></span></span></div>
+      <div class="srch"><input id="srchW" placeholder="🔍 ค้นเลขคิว" autocomplete="off" inputmode="numeric"><button type="button" class="mini" data-clr="srchW" title="ล้างคำค้น">✕</button></div>
       <ol id="waitList" class="qlist"></ol>
     </div>
   </section>
@@ -254,7 +261,7 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
       <select id="mySel" title="เลือกช่องของเครื่องนี้ กันกดผิดช่อง (จำไว้เฉพาะเครื่องนี้)"></select>
       <span class="hint" id="openHint"></span>
     </div>
-    <div class="entrybn">📝 เครื่องนี้ตั้งเป็น <b>ลงคิวอย่างเดียว</b> — เพิ่ม/ลบคิวได้ ไม่มีปุ่มเรียกคิวหรือจ่ายยา (เปลี่ยนได้ที่ “เครื่องนี้แสดง”)</div>
+    <div class="entrybn">📝 เครื่องนี้ตั้งเป็น <b>ลงคิวอย่างเดียว</b> — เพิ่ม/ลบ/คืนคิวได้ ไม่มีปุ่มเรียกคิวหรือจ่ายยา (เปลี่ยนได้ที่ “เครื่องนี้แสดง”)</div>
     <div id="counters" class="counters"></div>
     <div class="two">
       <div class="card">
@@ -263,6 +270,7 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
       </div>
       <div class="card">
         <div class="card-h"><h2>✅ รับยาแล้ว (ล่าสุด)</h2><span class="hr"><span class="badge green" id="dCount">0</span><span class="seg" data-seg="d"><button data-col="d" data-lv="0" title="แสดงทั้งหมด">ทั้งหมด</button><button data-col="d" data-lv="1" title="แสดง 3 คิวแรก">3 คิว</button><button data-col="d" data-lv="2" title="ซ่อนรายการ">ซ่อน</button></span></span></div>
+        <div class="srch"><input id="srchD" placeholder="🔍 ค้นเลขคิวที่รับยาแล้ว" autocomplete="off" inputmode="numeric"><button type="button" class="mini" data-clr="srchD" title="ล้างคำค้น">✕</button></div>
         <ul id="doneList" class="qlist"></ul>
       </div>
     </div>
@@ -353,9 +361,9 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
     <div class="dlg-f"><span></span><button type="button" class="btn pri" onclick="document.getElementById('dlgInst').close()">เข้าใจแล้ว</button></div>
   </div>
 </dialog>
-<script src="config.js?v=12"></script>
-<script src="common.js?v=12"></script>
-<script src="install.js?v=12"></script>
+<script src="config.js?v=13"></script>
+<script src="common.js?v=13"></script>
+<script src="install.js?v=13"></script>
 <script>
 const {Store,esc,hhmm,today,fresh,DEF_SET,ls,ss,api,auth,setAuth,buildText,speak,voices}=PQ;
 const $=s=>document.querySelector(s);
@@ -490,6 +498,15 @@ const more=(k,n)=>{const L=colLv(k);if(L===2)return n?`<li class="qi more" data-
 document.addEventListener('click',e=>{const b=e.target.closest('[data-col]');if(!b)return;const k=b.dataset.col;
   ls('pharmq_col_'+k,b.dataset.lv||'0');render()});
 
+/* ค้นเลขคิว: ตรงบางส่วน (พิมพ์ 1 → 1, 10, 15, 21 …) · ใช้กับแป้นไทยได้ */
+const term=id=>{const v=($('#'+id)||{}).value||'';return normQ(fixThai(v))};
+function srchMiss(s,k){const w=where(s,k);return`<li class="empty">ไม่พบคิว “${esc(k)}” ในรายการนี้${w?' — '+esc(w):''}</li>`}
+/* พิมพ์เลขตรงตัวแต่คิวนั้นอยู่รายการอื่น → บอกว่าอยู่ไหน */
+function srchHint(s,k,arr){if(!k||arr.some(x=>x.q===k))return'';const w=where(s,k);return w?`<li class="sh">ℹ️ คิว ${esc(k)} — ${esc(w)}</li>`:''}
+['srchW','srchD'].forEach(id=>{const el=$('#'+id);el.addEventListener('input',()=>{el.parentNode.classList.toggle('on',!!el.value);render()});
+  el.addEventListener('keydown',e=>{if(e.key==='Escape'){el.value='';el.dispatchEvent(new Event('input'))}})});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-clr]');if(!b)return;const el=$('#'+b.dataset.clr);el.value='';el.dispatchEvent(new Event('input'));el.focus()});
+
 function render(){
   const s=S(),st=s.settings,open=PQ.openCounters(st),cst=st.cstat||{};
   $('#hName').textContent=st.hospital+' · '+st.dept;
@@ -497,7 +514,8 @@ function render(){
   $('#stD').textContent=s.doneCount;$('#dCount').textContent=s.doneCount;
   $('#stM').textContent=$('#mCount').textContent=s.missed.length;
 
-  $('#waitList').innerHTML=s.waiting.length?lim('w',s.waiting).map((x,i)=>`<li class="qi"><span class="ord">${i+1}</span><span class="qn">${esc(x.q)}</span><span class="meta">${hhmm(x.t)}<br>${waitTxt(x.t)}</span><div class="acts">${cbtns(x.q)}${i&&!entryMode()?`<button class="mini" data-act="top" data-q="${esc(x.q)}" title="เลื่อนเป็นคิวแรก">⤒</button>`:''}<button class="mini x" data-act="delw" data-q="${esc(x.q)}" title="ลบคิว">✕</button></div></li>`).join('')+more('w',s.waiting.length):'<li class="empty">ยังไม่มีคิวรอ — พิมพ์เลขคิวด้านบน</li>';
+  const kW=term('srchW'),wl=kW?s.waiting.map((x,i)=>[x,i]).filter(([x])=>x.q.includes(kW)):lim('w',s.waiting).map((x,i)=>[x,i]);
+  $('#waitList').innerHTML=!s.waiting.length?'<li class="empty">ยังไม่มีคิวรอ — พิมพ์เลขคิวด้านบน</li>':kW&&!wl.length?srchMiss(s,kW):srchHint(s,kW,s.waiting)+wl.map(([x,i])=>`<li class="qi${kW?' hit':''}"><span class="ord">${i+1}</span><span class="qn">${esc(x.q)}</span><span class="meta">${hhmm(x.t)}<br>${waitTxt(x.t)}</span><div class="acts">${cbtns(x.q)}${i&&!entryMode()?`<button class="mini" data-act="top" data-q="${esc(x.q)}" title="เลื่อนเป็นคิวแรก">⤒</button>`:''}<button class="mini x" data-act="delw" data-q="${esc(x.q)}" title="ลบคิว">✕</button></div></li>`).join('')+(kW?'':more('w',s.waiting.length));
 
   let h='';const nextQ=s.waiting[0]?s.waiting[0].q:null;
   for(const c of visCounters()){const v=s.serving[c],k=cst[c]||'';
@@ -524,7 +542,8 @@ function render(){
 
   $('#missList').innerHTML=s.missed.length?lim('m',s.missed.slice().reverse()).map(x=>`<li class="qi"><span class="qn">${esc(x.q)}</span><span class="meta">ช่อง ${x.c} · ${hhmm(x.t)}</span><div class="acts">${cbtns(x.q)}<button class="mini" data-act="backw" data-q="${esc(x.q)}" title="คืนเข้าคิวรอ (ลำดับแรก)">↩ รอ</button>${entryMode()?'':`<button class="mini x" data-act="delm" data-q="${esc(x.q)}" title="ลบ">✕</button>`}</div></li>`).join('')+more('m',s.missed.length):'<li class="empty">ไม่มี</li>';
 
-  $('#doneList').innerHTML=s.done.length?lim('d',s.done.slice(-40).reverse()).map(x=>`<li class="qi"><span class="qn">${esc(x.q)}</span><span class="meta">ช่อง ${x.c} · ${hhmm(x.t)}</span><div class="acts">${entryMode()?'':`<button class="mini" data-act="undo" data-q="${esc(x.q)}" title="ยกเลิก คืนเข้าคิวรอ">↩ คืนคิว</button>`}</div></li>`).join('')+more('d',Math.min(40,s.done.length)):'<li class="empty">ยังไม่มี</li>';
+  const kD=term('srchD'),dl=kD?s.done.slice().reverse().filter(x=>x.q.includes(kD)):lim('d',s.done.slice(-40).reverse());
+  $('#doneList').innerHTML=!s.done.length?'<li class="empty">ยังไม่มี</li>':kD&&!dl.length?srchMiss(s,kD):srchHint(s,kD,s.done)+dl.map(x=>`<li class="qi${kD?' hit':''}"><span class="qn">${esc(x.q)}</span><span class="meta">ช่อง ${x.c} · ${hhmm(x.t)}${x.u?' · '+esc(x.u):''}</span><div class="acts"><button class="mini" data-act="undo" data-q="${esc(x.q)}" title="ยกเลิก คืนเข้าคิวรอ">↩ คืนคิว</button></div></li>`).join('')+(kD?'':more('d',Math.min(40,s.done.length)));
   document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',+b.dataset.lv===colLv(b.dataset.col)));
   conn();
 }
@@ -538,7 +557,7 @@ function conn(){
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
   const a=b.dataset.act,q=b.dataset.q,c=b.dataset.c,t=Date.now(),cur=c&&S().serving[c];
-  if(entryMode()&&!['delw','backw'].includes(a))return toast('เครื่องนี้ตั้งเป็นลงคิวอย่างเดียว',true);
+  if(entryMode()&&!['delw','backw','undo'].includes(a))return toast('เครื่องนี้ตั้งเป็นลงคิวอย่างเดียว',true);
   switch(a){
     case'call':callQ(q,c);break;
     case'stat':{const v=b.dataset.v;Store.mutate(s=>{const cs=Object.assign({},s.settings.cstat||{});if(v)cs[c]=v;else delete cs[c];s.settings.cstat=cs});
