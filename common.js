@@ -93,11 +93,21 @@
     });
   }
 
-  /* ---------- ระบบผู้ใช้ (เก็บใน Google Apps Script) ---------- */
-  async function api(action, body) {
-    const r = await fetch(CFG.gasUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: action, token: auth().token || '' }, body || {})) });
-    return r.json();
+  /* ---------- รับส่งข้อมูลกับ Apps Script (แปลข้อผิดพลาดเป็นภาษาคน) ---------- */
+  async function readJSON(res) {
+    const txt = await res.text();
+    if (!res.ok) throw new Error('เซิร์ฟเวอร์ตอบกลับผิดพลาด (HTTP ' + res.status + ')');
+    try { return JSON.parse(txt); }
+    catch (e) {
+      const msg = txt.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140);
+      throw new Error('Apps Script ทำงานผิดพลาด' + (msg ? ': ' + msg : '') + ' — ตรวจว่า Deploy เป็น New version และ Who has access = Anyone');
+    }
   }
+  function netErr(e) { return /Failed to fetch|NetworkError|Load failed|network/i.test(e && e.message || '') ? 'ติดต่อเซิร์ฟเวอร์ไม่ได้ (อินเทอร์เน็ตหลุด หรือเครือข่าย รพ. บล็อก script.google.com)' : (e && e.message) || 'ไม่ทราบสาเหตุ'; }
+  async function post(body) { return readJSON(await fetch(CFG.gasUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })); }
+
+  /* ---------- ระบบผู้ใช้ (เก็บใน Google Apps Script) ---------- */
+  async function api(action, body) { return post(Object.assign({ action: action, token: auth().token || '' }, body || {})); }
   /* token: sessionStorage (แท็บนี้) หรือ localStorage (ติ๊ก “จดจำ” — เปิดแอปใหม่ไม่ต้องล็อกอิน) */
   function auth() { try { return JSON.parse(ss(AUTH) || ls(AUTH) || '{}') || {}; } catch (e) { return {}; } }
   function setAuth(o, remember) {
@@ -112,7 +122,7 @@
   const Store = {
     mode: CFG.gasUrl ? 'cloud' : 'local',
     S: fresh(), serverS: fresh(), v: 0, pending: [], busy: false, gen: 0, lastChange: Date.now(),
-    online: true, lastOk: 0, ping: 0, listeners: [], role: 'operator',
+    online: true, lastOk: 0, lastErr: '', ping: 0, listeners: [], role: 'operator',
     on(cb) { this.listeners.push(cb); },
     emit() { this.listeners.forEach(cb => { try { cb(this.S); } catch (e) { console.error(e); } }); },
     /* จอแสดงผลออนไลน์ไหม — โหมดออนไลน์ดูว่า “สัญญาณจากจอ” ขยับอยู่หรือเปล่า (เทียบเวลาเครื่องตัวเอง)
@@ -150,9 +160,9 @@
       if (this.pending.length) { await this.flush(); return; }   // ส่งค้างจากเน็ตหลุด → ส่งซ้ำ
       const g = this.gen;
       try {
-        const r = await fetch(CFG.gasUrl + '?action=get&v=' + this.v + '&role=' + this.role + '&_=' + Date.now()).then(x => x.json());
+        const r = await readJSON(await fetch(CFG.gasUrl + '?action=get&v=' + this.v + '&role=' + this.role + '&_=' + Date.now()));
         if (this.busy || g !== this.gen) return;   // ระหว่างรอ มีการบันทึกใหม่แล้ว → ทิ้งผลเก่า (กันหน้าจอย้อนกลับ)
-        this.online = true; this.lastOk = Date.now();
+        this.online = true; this.lastOk = Date.now(); this.lastErr = '';
         const pg = +r.ping || 0;
         if (this.ping && pg && pg !== this.ping) this.pingSeen = Date.now();   // ค่าเปลี่ยน = จอยังส่งสัญญาณอยู่
         this.ping = pg;
@@ -160,8 +170,10 @@
           this.serverS = normalize(r.state); this.v = r.v; this.inited = true; this.recompute();
         }
         this.inited = true;
-      } catch (e) { this.online = false; }
+      } catch (e) { const was = this.online; this.online = false; this.lastErr = netErr(e); if (was) this.emit(); }
     },
+    /* ปุ่ม “เชื่อมต่อใหม่”: ลองส่ง/ดึงข้อมูลทันที ไม่ต้องรีเฟรชหน้า (รีเฟรชตอนยังไม่บันทึกจะทำให้ข้อมูลค้างหาย) */
+    async reconnect() { if (this.pending.length) return this.flush(); await this.poll(); this.emit(); return this.online; },
     /* emit เฉพาะเมื่อข้อมูลเปลี่ยนจริง — กันหน้าจอ re-render ทุก 2 วิ (ทำให้คลิกปุ่มหลุด) */
     recompute() {
       const s = clone(this.serverS); this.pending.forEach(f => f(s));
@@ -189,12 +201,12 @@
           fns.forEach(f => f(draft));
           const st = normalize(draft);
           try {
-            const r = await fetch(CFG.gasUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'set', base: this.v, token: auth().token || '', state: st }) }).then(x => x.json());
-            this.online = true; this.lastOk = Date.now();
+            const r = await post({ action: 'set', base: this.v, token: auth().token || '', state: st });
+            this.online = true; this.lastOk = Date.now(); this.lastErr = '';
             if (r.ok) { this.gen++; this.serverS = st; this.v = r.v; this.pending.splice(0, fns.length); }
             else if (r.conflict) { if (r.v >= 0) { this.gen++; this.serverS = normalize(r.state); this.v = r.v; } else await new Promise(z => setTimeout(z, 800)); }
             else { this.pending = []; this.serverS = r.state ? normalize(r.state) : this.serverS; PQ.onError && PQ.onError(r.error || 'บันทึกไม่สำเร็จ'); break; }
-          } catch (e) { this.online = false; await new Promise(z => setTimeout(z, 1500)); }
+          } catch (e) { this.online = false; this.lastErr = netErr(e); this.emit(); await new Promise(z => setTimeout(z, 1500)); }
         }
         this.busy = false; this.recompute();
         return !this.pending.length;

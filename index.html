@@ -54,6 +54,10 @@ main.grid{display:grid;grid-template-columns:minmax(330px,390px) 1fr;gap:18px;pa
 .mini{white-space:nowrap}
 .dwarn{margin-top:10px;background:var(--amber-l);border:1px solid #fcd34d;color:#92400e;border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.5;animation:in .25s ease-out}
 .dwarn.off{background:var(--red-l);border-color:#fca5a5;color:#991b1b}
+.dwarn .why{font-size:12px;opacity:.85;margin-top:4px;word-break:break-word}
+.dwarn .rc{margin-top:8px;width:100%;background:#fff;border-color:#fca5a5;color:#991b1b;font-weight:600}
+.dwarn .rc:hover{background:#fff5f5}
+#mode.click{cursor:pointer}
 .dwarn.flash{animation:wflash .9s ease-out 2}
 @keyframes wflash{0%{box-shadow:0 0 0 0 rgba(245,158,11,.6)}100%{box-shadow:0 0 0 10px rgba(245,158,11,0)}}
 .srch{display:flex;gap:6px;margin:-2px 0 10px}
@@ -252,7 +256,11 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
       </form>
       <small>พิมพ์หลายคิวพร้อมกันได้ คั่นด้วยเว้นวรรค เช่น <b>15 10 22</b> · กด <kbd>Enter</kbd> เพื่อเพิ่ม · คิวขึ้นจอแสดงผลทันที</small>
       <div class="dwarn" id="dwarn" hidden>⚠️ <b>จอแสดงผล (ทีวี) ยังไม่เปิด</b> — ลงคิวได้ตามปกติ คิวถูกบันทึกไว้แล้วไม่หาย แต่จะยังไม่ขึ้นทีวีและไม่มีเสียงเรียก จนกว่าจะเปิดจอแสดงผล</div>
-      <div class="dwarn off" id="netwarn" hidden>📡 <b>ขาดการเชื่อมต่ออินเทอร์เน็ต</b> — คิวที่ลง/เรียกยังไม่ถูกบันทึก <span id="pendN"></span> ระบบจะส่งให้เองเมื่อเน็ตกลับมา <b>ห้ามปิดหรือรีเฟรชหน้านี้</b></div>
+      <div class="dwarn off" id="netwarn" hidden>
+        <div>📡 <b>เชื่อมต่อเซิร์ฟเวอร์ไม่ได้</b> <span id="netMsg"></span></div>
+        <div class="why" id="netWhy"></div>
+        <button type="button" class="btn rc" id="btnRecon">🔄 เชื่อมต่อใหม่</button>
+      </div>
     </div>
     <div class="card">
       <div class="card-h"><h2>⏳ คิวที่รอรับยา</h2><span class="hr"><button class="mini addq" id="addQ" title="เปิดช่องลงคิวชั่วคราว">➕ ลงคิว</button><span class="badge" id="wCount">0</span><span class="seg" data-seg="w"><button data-col="w" data-lv="0" title="แสดงทั้งหมด">ทั้งหมด</button><button data-col="w" data-lv="1" title="แสดง 3 คิวแรก">3 คิว</button><button data-col="w" data-lv="2" title="ซ่อนรายการ">ซ่อน</button></span></span></div>
@@ -367,9 +375,9 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
     <div class="dlg-f"><span></span><button type="button" class="btn pri" onclick="document.getElementById('dlgInst').close()">เข้าใจแล้ว</button></div>
   </div>
 </dialog>
-<script src="config.js?v=15"></script>
-<script src="common.js?v=15"></script>
-<script src="install.js?v=15"></script>
+<script src="config.js?v=16"></script>
+<script src="common.js?v=16"></script>
+<script src="install.js?v=16"></script>
 <script>
 const {Store,esc,hhmm,today,fresh,DEF_SET,ls,ss,api,auth,setAuth,buildText,speak,voices}=PQ;
 const $=s=>document.querySelector(s);
@@ -470,7 +478,7 @@ function addQueues(text){
   if(fixed!==text)setTimeout(()=>toast('⌨️ แป้นพิมพ์เป็นภาษาไทย — แปลงเป็นเลข '+items.join(' ')+' ให้แล้ว'),2700);
   const added=[],skip=[];
   items.forEach(q=>{const w=where(S(),q);if(w||added.includes(q))skip.push(q+' ('+(w||'ซ้ำ')+')');else added.push(q)});
-  if(added.length){const t=Date.now();Store.mutate(s=>added.forEach(q=>{if(!where(s,q))s.waiting.push({q,t})}))}
+  if(added.length){const t=Date.now();obAdd(added,t);Store.mutate(s=>added.forEach(q=>{if(!where(s,q))s.waiting.push({q,t})}))}
   if(skip.length)toast('ไม่ได้เพิ่ม: '+skip.join(', '),true);
   else if(!Store.displayAlive()&&Date.now()-startedAt>=8000){toast('✓ เพิ่มคิว '+added.join(', ')+' แล้ว — ⚠️ แต่จอแสดงผลยังไม่เปิด คิวยังไม่ขึ้นทีวี',true);const w=$('#dwarn');w.classList.remove('flash');void w.offsetWidth;w.classList.add('flash')}
   else toast('เพิ่มคิว '+added.join(', ')+' แล้ว');
@@ -563,7 +571,12 @@ function conn(){
   if(cloud&&np)$('#mode').textContent=(Store.online?'⏳ กำลังบันทึก':'⚠️ ยังไม่ได้บันทึก')+' '+np+' รายการ';
   /* เตือนเมื่อจอแสดงผลไม่เปิด (รอ 8 วิแรกหลังเข้าระบบ ให้ตรวจสัญญาณจอก่อน) */
   $('#dwarn').hidden=on||Date.now()-startedAt<8000;
-  $('#netwarn').hidden=!(cloud&&np&&!Store.online);$('#pendN').textContent=np?'('+np+' รายการ)':'';
+  if(cloud&&started&&Store.inited&&!obDone)obReplay();
+  obClean();   /* เปิดหน้ามาตอนเน็ตหลุด → พอต่อได้ค่อยกู้คืน */
+  const off=cloud&&started&&!Store.online;$('#netwarn').hidden=!off;$('#mode').classList.toggle('click',off);
+  if(off){const ob=obGet().length;
+    $('#netMsg').textContent=np||ob?'— มีคิวที่ยังไม่ได้บันทึก '+Math.max(np,ob)+' รายการ (เก็บสำรองไว้ในเครื่องนี้แล้ว ไม่หายแม้รีเฟรช) ระบบจะส่งให้เองเมื่อเชื่อมต่อได้':'— ข้อมูลบนจออาจไม่ใช่ล่าสุด';
+    $('#netWhy').textContent=Store.lastErr?'สาเหตุ: '+Store.lastErr:''}
 }
 
 document.addEventListener('click',e=>{
@@ -576,7 +589,7 @@ document.addEventListener('click',e=>{
       toast(v?'ช่อง '+c+': '+PQ.CSTAT[v].i+' กำลัง'+PQ.CSTAT[v].t:'ช่อง '+c+': กลับเป็นปกติ');break}
     case'next':callNext(c);break;
     case'top':Store.mutate(s=>{const i=s.waiting.findIndex(x=>x.q===q);if(i>0)s.waiting.unshift(s.waiting.splice(i,1)[0])});break;
-    case'delw':Store.mutate(s=>{s.waiting=s.waiting.filter(x=>x.q!==q)});toast('ลบคิว '+q);break;
+    case'delw':obDrop(q);Store.mutate(s=>{s.waiting=s.waiting.filter(x=>x.q!==q)});toast('ลบคิว '+q);break;
     case'recall':if(cur)callQ(cur.q,c);break;
     case'done':if(cur){Store.mutate(s=>{if(s.serving[c]&&s.serving[c].q===cur.q)finish(s,c,'done',t)});toast('✓ คิว '+cur.q+' รับยาแล้ว')}break;
     case'noshow':if(cur){Store.mutate(s=>{if(s.serving[c]&&s.serving[c].q===cur.q)finish(s,c,'missed',t)});toast('✗ คิว '+cur.q+' ไม่มา — แสดงบนจอแล้ว')}break;
@@ -597,7 +610,7 @@ $('#btnNewDay').onclick=()=>{if(confirm('ล้างคิวทั้งหม
 /* ถามล้างคิวอัตโนมัติ (เปิดหน้าค้างข้ามคืน/เปิดเช้า): ล้างเฉพาะถ้ายังเป็นข้อมูลวันเก่าจริง ณ ตอนบันทึก
    — กันกรณีกล่องถามค้างตั้งแต่เที่ยงคืน แล้วมีคนกด OK ตอนสาย ล้างคิวของวันนี้ทิ้ง */
 function newDayIfStale(d){Store.mutate(s=>{if(s.date===d)return;const n=fresh(s.seq);n.settings=Object.assign({},s.settings,{cstat:{}});n.date=d;Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,n)});toast('เริ่มวันใหม่แล้ว')}
-function newDay(){Store.mutate(s=>{const n=fresh(s.seq);n.settings=Object.assign({},s.settings,{cstat:{}});   /* วันใหม่: ล้างสถานะ ด่วน/ผู้ป่วยใน ที่ค้างไว้ */Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,n)});toast('เริ่มวันใหม่แล้ว')}
+function newDay(){obSet([]);Store.mutate(s=>{const n=fresh(s.seq);n.settings=Object.assign({},s.settings,{cstat:{}});   /* วันใหม่: ล้างสถานะ ด่วน/ผู้ป่วยใน ที่ค้างไว้ */Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,n)});toast('เริ่มวันใหม่แล้ว')}
 
 /* ---------- settings ---------- */
 const F=$('#setForm');
@@ -629,8 +642,30 @@ $('#dlg').addEventListener('close',()=>{if($('#dlg').returnValue!=='ok')return;c
     s.settings=Object.assign(ns,{cstat:cs})});
   toast('บันทึกการตั้งค่าแล้ว · ช่องที่เปิด: '+ns.open.join(', '))});
 
+async function reconnect(){const b=$('#btnRecon');b.disabled=true;b.textContent='⏳ กำลังเชื่อมต่อ…';
+  await Store.reconnect();await obReplay();b.disabled=false;b.textContent='🔄 เชื่อมต่อใหม่';conn();
+  toast(Store.online?'✓ เชื่อมต่อได้แล้ว'+(Store.pending.length?' — กำลังบันทึก…':''):'ยังเชื่อมต่อไม่ได้ — '+(Store.lastErr||'ลองใหม่อีกครั้ง'),!Store.online)}
+$('#btnRecon').onclick=reconnect;
+$('#mode').onclick=()=>{if($('#mode').classList.contains('click'))reconnect()};
+
+/* ===== กล่องสำรองคิว (outbox) =====
+   คิวที่ลงแล้วแต่ยังไม่ถึงเซิร์ฟเวอร์ เก็บไว้ใน localStorage ด้วย → รีเฟรช/ปิดเครื่อง/ไฟดับ ก็กู้คืนได้
+   ลบออกจากกล่องเมื่อเซิร์ฟเวอร์มีคิวนั้นแล้ว */
+const OB='pharmq_outbox';
+function obGet(){try{const a=JSON.parse(ls(OB)||'[]');return Array.isArray(a)?a.filter(x=>x&&x.q&&x.d===today()):[]}catch(e){return[]}}
+function obSet(a){ls(OB,JSON.stringify(a))}
+function obAdd(qs,t){if(Store.mode!=='cloud')return;const a=obGet();qs.forEach(q=>{if(!a.some(x=>x.q===q))a.push({q,t,d:today()})});obSet(a)}
+function obDrop(q){obSet(obGet().filter(x=>x.q!==q))}
+function obClean(){if(Store.mode!=='cloud'||Store.pending.length||!Store.inited)return;const a=obGet(),k=a.filter(x=>!where(Store.serverS,x.q));if(k.length!==a.length)obSet(k)}
+/* เปิดหน้าใหม่: คิวในกล่องที่เซิร์ฟเวอร์ยังไม่มี → ส่งใหม่ */
+let obDone=false;
+async function obReplay(){if(Store.mode!=='cloud'||!Store.inited)return;obDone=true;const a=obGet().filter(x=>!where(Store.S,x.q));if(!a.length){obClean();return}
+  Store.mutate(s=>a.forEach(x=>{if(!where(s,x.q))s.waiting.push({q:x.q,t:x.t})}));
+  toast('♻️ กู้คืนคิวที่ยังไม่ได้บันทึก: '+a.map(x=>x.q).join(', '))}
+Store.on(()=>setTimeout(obClean,0));
+
 /* ยังมีข้อมูลที่ยังไม่ถึงเซิร์ฟเวอร์ → เตือนก่อนปิด/รีเฟรช (กันคิวหาย) */
-window.addEventListener('beforeunload',e=>{if(Store.mode==='cloud'&&Store.pending.length){e.preventDefault();e.returnValue='ยังมีคิวที่ยังไม่ได้บันทึก'}});
+window.addEventListener('beforeunload',e=>{if(Store.mode==='cloud'&&(Store.pending.length||obGet().length)){e.preventDefault();e.returnValue='ยังมีคิวที่ยังไม่ได้บันทึก'}});
 Store.on(()=>setTimeout(conn,0));
 
 /* ---------- start ---------- */
@@ -643,6 +678,7 @@ async function start(){
   if(s.date!==today()){const has=s.waiting.length||s.done.length||s.missed.length||Object.values(s.serving).some(Boolean);
     if(has&&confirm('พบข้อมูลคิวของวันที่ '+s.date+'\nต้องการล้างข้อมูลเพื่อเริ่มวันใหม่หรือไม่?'))newDayIfStale(today());else Store.mutate(x=>{x.date=today()})}
   render();setInterval(conn,1500);setInterval(render,30000);
+  obReplay();
   $('#qInput').focus();
 }
 /* โหมดเครื่องเดียว: ไม่มีระบบผู้ใช้ · ออนไลน์: F5 แท็บเดิมไม่ต้องล็อกอินใหม่ (เช็ก token กับเซิร์ฟเวอร์) */
