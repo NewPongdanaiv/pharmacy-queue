@@ -52,6 +52,10 @@ main.grid{display:grid;grid-template-columns:minmax(330px,390px) 1fr;gap:18px;pa
 .card-h{flex-wrap:wrap;gap:8px}.card-h h2{white-space:nowrap}
 .card-h .hr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
 .mini{white-space:nowrap}
+.dwarn{margin-top:10px;background:var(--amber-l);border:1px solid #fcd34d;color:#92400e;border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.5;animation:in .25s ease-out}
+.dwarn.off{background:var(--red-l);border-color:#fca5a5;color:#991b1b}
+.dwarn.flash{animation:wflash .9s ease-out 2}
+@keyframes wflash{0%{box-shadow:0 0 0 0 rgba(245,158,11,.6)}100%{box-shadow:0 0 0 10px rgba(245,158,11,0)}}
 .srch{display:flex;gap:6px;margin:-2px 0 10px}
 .srch input{flex:1;min-width:0;font:500 14px Prompt;padding:7px 11px;border:1px solid var(--line);border-radius:10px;outline:none;color:var(--ink);background:#fbfdfd}
 .srch input:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-l);background:#fff}
@@ -247,6 +251,8 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
         <button class="btn pri" type="submit">เพิ่ม</button>
       </form>
       <small>พิมพ์หลายคิวพร้อมกันได้ คั่นด้วยเว้นวรรค เช่น <b>15 10 22</b> · กด <kbd>Enter</kbd> เพื่อเพิ่ม · คิวขึ้นจอแสดงผลทันที</small>
+      <div class="dwarn" id="dwarn" hidden>⚠️ <b>จอแสดงผล (ทีวี) ยังไม่เปิด</b> — ลงคิวได้ตามปกติ คิวถูกบันทึกไว้แล้วไม่หาย แต่จะยังไม่ขึ้นทีวีและไม่มีเสียงเรียก จนกว่าจะเปิดจอแสดงผล</div>
+      <div class="dwarn off" id="netwarn" hidden>📡 <b>ขาดการเชื่อมต่ออินเทอร์เน็ต</b> — คิวที่ลง/เรียกยังไม่ถูกบันทึก <span id="pendN"></span> ระบบจะส่งให้เองเมื่อเน็ตกลับมา <b>ห้ามปิดหรือรีเฟรชหน้านี้</b></div>
     </div>
     <div class="card">
       <div class="card-h"><h2>⏳ คิวที่รอรับยา</h2><span class="hr"><button class="mini addq" id="addQ" title="เปิดช่องลงคิวชั่วคราว">➕ ลงคิว</button><span class="badge" id="wCount">0</span><span class="seg" data-seg="w"><button data-col="w" data-lv="0" title="แสดงทั้งหมด">ทั้งหมด</button><button data-col="w" data-lv="1" title="แสดง 3 คิวแรก">3 คิว</button><button data-col="w" data-lv="2" title="ซ่อนรายการ">ซ่อน</button></span></span></div>
@@ -361,9 +367,9 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
     <div class="dlg-f"><span></span><button type="button" class="btn pri" onclick="document.getElementById('dlgInst').close()">เข้าใจแล้ว</button></div>
   </div>
 </dialog>
-<script src="config.js?v=14"></script>
-<script src="common.js?v=14"></script>
-<script src="install.js?v=14"></script>
+<script src="config.js?v=15"></script>
+<script src="common.js?v=15"></script>
+<script src="install.js?v=15"></script>
 <script>
 const {Store,esc,hhmm,today,fresh,DEF_SET,ls,ss,api,auth,setAuth,buildText,speak,voices}=PQ;
 const $=s=>document.querySelector(s);
@@ -465,7 +471,9 @@ function addQueues(text){
   const added=[],skip=[];
   items.forEach(q=>{const w=where(S(),q);if(w||added.includes(q))skip.push(q+' ('+(w||'ซ้ำ')+')');else added.push(q)});
   if(added.length){const t=Date.now();Store.mutate(s=>added.forEach(q=>{if(!where(s,q))s.waiting.push({q,t})}))}
-  if(skip.length)toast('ไม่ได้เพิ่ม: '+skip.join(', '),true);else toast('เพิ่มคิว '+added.join(', ')+' แล้ว');
+  if(skip.length)toast('ไม่ได้เพิ่ม: '+skip.join(', '),true);
+  else if(!Store.displayAlive()&&Date.now()-startedAt>=8000){toast('✓ เพิ่มคิว '+added.join(', ')+' แล้ว — ⚠️ แต่จอแสดงผลยังไม่เปิด คิวยังไม่ขึ้นทีวี',true);const w=$('#dwarn');w.classList.remove('flash');void w.offsetWidth;w.classList.add('flash')}
+  else toast('เพิ่มคิว '+added.join(', ')+' แล้ว');
 }
 /* กันกดเบิ้ล/ดับเบิลคลิก: ปุ่มเรียกของแต่ละช่องกดซ้ำได้หลัง 1.2 วินาที */
 const lastAct={};
@@ -550,8 +558,12 @@ function render(){
 function conn(){
   const cloud=Store.mode==='cloud';
   $('#mode').textContent=cloud?(Store.online?'☁️ ออนไลน์':'⚠️ ขาดการเชื่อมต่อ'):'💻 โหมดเครื่องเดียว';
-  const on=Store.displayAlive();
+  const on=Store.displayAlive(),np=Store.pending.length;
   $('#conn').classList.toggle('on',on);$('#conn span').textContent=on?'จอแสดงผล: เชื่อมต่อแล้ว':'จอแสดงผล: ยังไม่เปิด';
+  if(cloud&&np)$('#mode').textContent=(Store.online?'⏳ กำลังบันทึก':'⚠️ ยังไม่ได้บันทึก')+' '+np+' รายการ';
+  /* เตือนเมื่อจอแสดงผลไม่เปิด (รอ 8 วิแรกหลังเข้าระบบ ให้ตรวจสัญญาณจอก่อน) */
+  $('#dwarn').hidden=on||Date.now()-startedAt<8000;
+  $('#netwarn').hidden=!(cloud&&np&&!Store.online);$('#pendN').textContent=np?'('+np+' รายการ)':'';
 }
 
 document.addEventListener('click',e=>{
@@ -617,16 +629,20 @@ $('#dlg').addEventListener('close',()=>{if($('#dlg').returnValue!=='ok')return;c
     s.settings=Object.assign(ns,{cstat:cs})});
   toast('บันทึกการตั้งค่าแล้ว · ช่องที่เปิด: '+ns.open.join(', '))});
 
+/* ยังมีข้อมูลที่ยังไม่ถึงเซิร์ฟเวอร์ → เตือนก่อนปิด/รีเฟรช (กันคิวหาย) */
+window.addEventListener('beforeunload',e=>{if(Store.mode==='cloud'&&Store.pending.length){e.preventDefault();e.returnValue='ยังมีคิวที่ยังไม่ได้บันทึก'}});
+Store.on(()=>setTimeout(conn,0));
+
 /* ---------- start ---------- */
-let started=false;
+let started=false,startedAt=Date.now();
 async function start(){
-  if(started)return;started=true;
+  if(started)return;started=true;startedAt=Date.now();
   Store.on(render);
   await Store.init('operator');
   const s=S();
   if(s.date!==today()){const has=s.waiting.length||s.done.length||s.missed.length||Object.values(s.serving).some(Boolean);
     if(has&&confirm('พบข้อมูลคิวของวันที่ '+s.date+'\nต้องการล้างข้อมูลเพื่อเริ่มวันใหม่หรือไม่?'))newDayIfStale(today());else Store.mutate(x=>{x.date=today()})}
-  render();setInterval(conn,3000);setInterval(render,30000);
+  render();setInterval(conn,1500);setInterval(render,30000);
   $('#qInput').focus();
 }
 /* โหมดเครื่องเดียว: ไม่มีระบบผู้ใช้ · ออนไลน์: F5 แท็บเดิมไม่ต้องล็อกอินใหม่ (เช็ก token กับเซิร์ฟเวอร์) */
