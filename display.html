@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>จอแสดงคิวรับยา</title>
+<meta name="theme-color" content="#071a22">
+<link rel="manifest" href="manifest-display.json">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="จอคิวรับยา">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -12,7 +19,7 @@
 html,body{height:100%}
 body{margin:0;font-family:'Prompt',system-ui,sans-serif;background:radial-gradient(1400px 700px at 0% 0%,#0f3b44 0%,transparent 55%),radial-gradient(1000px 600px at 100% 100%,#0c2f3d 0%,transparent 60%),var(--bg);color:var(--ink);overflow:hidden;display:flex;flex-direction:column}
 header{display:flex;align-items:center;gap:1.2vw;padding:1.4vh 2vw;background:linear-gradient(90deg,rgba(20,184,166,.18),rgba(20,184,166,0));border-bottom:1px solid var(--line)}
-.logo{width:4.4vw;min-width:44px;aspect-ratio:1;border-radius:1vw;background:linear-gradient(135deg,var(--teal),#0e7490);display:grid;place-items:center;font-weight:800;font-size:clamp(22px,2.4vw,46px);box-shadow:0 8px 24px rgba(45,212,191,.25)}
+.logo{width:4.4vw;min-width:44px;aspect-ratio:1;border-radius:1vw;display:block;box-shadow:0 8px 24px rgba(45,212,191,.25)}
 .hn{flex:1;min-width:0}
 .hn h1{margin:0;font-size:clamp(18px,2vw,40px);font-weight:600;line-height:1.15}
 .hn p{margin:.2vh 0 0;color:var(--muted);font-size:clamp(12px,1.1vw,22px)}
@@ -47,6 +54,9 @@ main{flex:1;display:grid;grid-template-columns:1.25fr 1fr;gap:1.6vw;padding:1.6v
 .ctr-card.st-ipd{background:linear-gradient(180deg,rgba(99,102,241,.32),rgba(99,102,241,.1));border-color:rgba(165,180,252,.7)}
 .ctr-card.st-ipd::before{background:linear-gradient(90deg,#6366f1,#a78bfa)!important}
 .ctr-card.st-ipd .st{background:#6366f1;color:#fff}
+.ctr-card.st-counsel{background:linear-gradient(180deg,rgba(16,185,129,.3),rgba(16,185,129,.1));border-color:rgba(110,231,183,.7)}
+.ctr-card.st-counsel::before{background:linear-gradient(90deg,#059669,#34d399)!important}
+.ctr-card.st-counsel .st{background:#059669;color:#fff}
 .ctr-card.stonly .q{font-size:clamp(20px,2.2vw,44px);color:#fff!important;line-height:1.2;padding:.6vh 0}
 @keyframes blink{50%{opacity:.6}}
 .ctr-card.new{animation:pop .8s ease-out}
@@ -99,7 +109,7 @@ footer{display:flex;align-items:center;background:#05141a;border-top:1px solid v
 </head>
 <body>
 <header>
-  <div class="logo">℞</div>
+  <img class="logo" src="icons/icon-192.png" alt="">
   <div class="hn"><h1 id="hName">โรงพยาบาล</h1><p id="hDept">ห้องจ่ายยา</p></div>
   <div class="clock"><b id="clk">--:--</b><span id="dte"></span></div>
 </header>
@@ -145,8 +155,9 @@ footer{display:flex;align-items:center;background:#05141a;border-top:1px solid v
   </div>
 </div>
 
-<script src="config.js?v=7"></script>
-<script src="common.js?v=7"></script>
+<script src="config.js?v=10"></script>
+<script src="common.js?v=10"></script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 <script>
 const {Store,esc,buildText,speak,chime,thaiVoices}=PQ;
 const $=s=>document.querySelector(s);

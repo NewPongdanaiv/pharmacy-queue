@@ -26,7 +26,7 @@
     return [...new Set(a)].sort((x, y) => x - y);
   }
   /* สถานะช่อง */
-  const CSTAT = { urgent: { t: 'จ่ายยาด่วน/ฉุกเฉิน', i: '🚨' }, ipd: { t: 'จ่ายยาผู้ป่วยใน', i: '🏥' } };
+  const CSTAT = { urgent: { t: 'จ่ายยาด่วน/ฉุกเฉิน', i: '🚨' }, ipd: { t: 'จ่ายยาผู้ป่วยใน', i: '🏥' }, counsel: { t: 'ให้คำปรึกษาด้านยา', i: '💬' } };
   const fresh = seq => ({ date: today(), settings: clone(DEF_SET), waiting: [], serving: {}, missed: [], done: [], doneCount: 0, calls: [], seq: seq || 0 });
   function normalize(s) {
     if (!s || typeof s !== 'object') return fresh();

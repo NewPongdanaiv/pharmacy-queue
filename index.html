@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>เรียกคิวรับยา · หน้าควบคุม</title>
+<meta name="theme-color" content="#0d9488">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="คิวรับยา">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -14,7 +22,7 @@ body{margin:0;font-family:'Sarabun',system-ui,sans-serif;background:var(--bg);co
 h1,h2,.qn,.cq,.btn,.mini,.stat b,.badge{font-family:'Prompt',sans-serif}
 .top{display:flex;align-items:center;gap:18px;padding:14px 24px;background:linear-gradient(120deg,#0b6f68,#0c9488 60%,#14b8a6);color:#fff;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:12px;flex:1;min-width:240px}
-.logo{width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.18);display:grid;place-items:center;font:700 26px Prompt;border:1px solid rgba(255,255,255,.3);flex:none}
+.logo{width:46px;height:46px;border-radius:13px;flex:none;display:block;box-shadow:0 4px 14px rgba(2,44,40,.25)}
 .brand h1{margin:0;font-size:20px;font-weight:600}.brand p{margin:2px 0 0;opacity:.85;font-size:13px}
 .stats{display:flex;gap:8px}
 .stat{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:5px 14px;text-align:center;min-width:76px}
@@ -85,18 +93,21 @@ main.grid{display:grid;grid-template-columns:minmax(330px,390px) 1fr;gap:18px;pa
 .counter.st-urgent::before{background:linear-gradient(90deg,#ef4444,#f97316)!important}
 .counter.st-ipd{border-color:#a5b4fc;background:linear-gradient(180deg,#f3f4ff,#fff 40%)}
 .counter.st-ipd::before{background:linear-gradient(90deg,#6366f1,#8b5cf6)!important}
-.stbar{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#f1f5f6;border-radius:10px;padding:3px}
+.stbar{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;background:#f1f5f6;border-radius:10px;padding:3px}
 .stbar button{font:500 12px Prompt;border:0;background:none;border-radius:8px;padding:6px 2px;cursor:pointer;color:var(--muted);white-space:nowrap}
 .stbar button:hover{color:var(--ink)}
 .stbar button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.stbar button.on.urgent{background:#ef4444;color:#fff}.stbar button.on.ipd{background:#6366f1;color:#fff}
+.stbar button.on.urgent{background:#ef4444;color:#fff}.stbar button.on.ipd{background:#6366f1;color:#fff}.stbar button.on.counsel{background:#059669;color:#fff}
+.counter.st-counsel{border-color:#6ee7b7;background:linear-gradient(180deg,#effdf6,#fff 40%)}
+.counter.st-counsel::before{background:linear-gradient(90deg,#059669,#34d399)!important}
+.sttag.counsel{background:#d1fae5;color:#047857}
 .sttag{font:600 12.5px Prompt;border-radius:8px;padding:5px 8px;text-align:center}
 .sttag.urgent{background:#fee2e2;color:#b91c1c}.sttag.ipd{background:#e0e7ff;color:#4338ca}
 .ro{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .ro div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center;box-shadow:var(--shadow)}
 .ro small{display:block;color:var(--muted);font:500 13px Prompt}.ro b{display:block;font:700 34px Prompt;line-height:1.2}
 .ro .s{font:600 11.5px Prompt;border-radius:6px;padding:2px 6px;margin-top:4px}
-.ro .s.urgent{background:#fee2e2;color:#b91c1c}.ro .s.ipd{background:#e0e7ff;color:#4338ca}
+.ro .s.urgent{background:#fee2e2;color:#b91c1c}.ro .s.ipd{background:#e0e7ff;color:#4338ca}.ro .s.counsel{background:#d1fae5;color:#047857}
 .entrybn{display:none;background:var(--amber-l);border:1px solid #fde3a8;color:#92400e;border-radius:12px;padding:8px 12px;font:500 13.5px Prompt}
 body.entry .entrybn{display:block}
 body.entry #btnNewDay{display:none}
@@ -142,7 +153,12 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
 #login{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(1200px 600px at 20% 0%,#14b8a6 0%,transparent 60%),linear-gradient(135deg,#0b4f4a,#0c7c72 55%,#0e9f92);padding:16px}
 #login.hide{display:none}
 .lg-card{background:#fff;border-radius:24px;padding:34px 30px 26px;width:min(400px,100%);box-shadow:0 30px 80px rgba(0,0,0,.28);text-align:center}
-.lg-card .logo{margin:0 auto 14px;width:64px;height:64px;font-size:34px;background:var(--pri-l);color:var(--pri);border:0;border-radius:18px}
+.lg-card .logo{margin:0 auto 14px;width:76px;height:76px;border-radius:20px;box-shadow:0 10px 26px rgba(13,148,136,.35)}
+.inst{display:inline-flex;align-items:center;gap:8px}
+.inst img{width:22px;height:22px;border-radius:6px}
+.lg-inst{margin-top:10px;width:100%;justify-content:center;background:var(--pri-l)!important;color:var(--pri-d)!important;border-color:transparent!important}
+.ios-steps{margin:0;padding-left:20px;line-height:2;font-size:15px}.ios-steps b{color:var(--pri-d)}
+.ios-ico{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:#eef2f4;vertical-align:middle;font-size:15px}
 .lg-card h1{font-size:22px;margin:0 0 4px}.lg-card p{color:var(--muted);margin:0 0 22px;font-size:14px}
 .lg-card label{display:block;text-align:left;font-size:13px;color:var(--muted);margin:0 0 5px;font-weight:500}
 .lg-card input{width:100%;font:500 18px Prompt;padding:12px 14px;border:2px solid var(--line);border-radius:12px;outline:none;color:var(--ink);margin-bottom:12px}
@@ -170,20 +186,21 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
 <body>
 <div id="login">
   <form class="lg-card" id="lgForm" autocomplete="off">
-    <div class="logo">℞</div>
+    <img class="logo" src="icons/icon-192.png" alt="">
     <h1>ระบบเรียกคิวรับยา</h1>
     <p>โรงพยาบาลเขวาสินรินทร์ · กรุณาเข้าสู่ระบบ</p>
     <label for="lgUser">ชื่อผู้ใช้</label><input id="lgUser" autocomplete="username" autocapitalize="off" spellcheck="false" autofocus>
     <label for="lgPass">รหัสผ่าน</label><input id="lgPass" type="password" autocomplete="current-password">
     <button class="btn pri" type="submit">เข้าสู่ระบบ</button>
     <div class="lg-err" id="lgErr"></div>
+    <button type="button" class="btn inst lg-inst" data-install hidden><img src="icons/icon-192.png" alt="">ติดตั้งเป็นแอปบนเครื่อง / มือถือ</button>
     <div class="lg-foot">ภก.พงศ์ดนัย วินิจฉัย<br>กลุ่มงานเภสัชกรรมและคุ้มครองผู้บริโภค โรงพยาบาลเขวาสินรินทร์</div>
   </form>
 </div>
 
 <header class="top">
   <div class="brand">
-    <div class="logo">℞</div>
+    <img class="logo" src="icons/icon-192.png" alt="">
     <div><h1>ระบบเรียกคิวรับยา</h1><p id="hName"></p></div>
   </div>
   <div class="stats">
@@ -194,6 +211,7 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
   <div class="actions">
     <span class="mode" id="mode"></span>
     <span class="conn" id="conn"><i></i><span>จอแสดงผล</span></span>
+    <button class="btn inst" data-install hidden title="ติดตั้งเป็นแอปบนมือถือ/คอม"><img src="icons/icon-192.png" alt="">ติดตั้งแอป</button>
     <button class="btn" id="btnDisplay">🖥️ เปิดจอแสดงคิว</button>
     <button class="btn" id="btnSettings">⚙️ ตั้งค่า</button>
     <button class="btn" id="btnNewDay">🔄 เริ่มวันใหม่</button>
@@ -314,8 +332,16 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
   </div>
 </dialog>
 
-<script src="config.js?v=9"></script>
-<script src="common.js?v=9"></script>
+<dialog id="dlgInst">
+  <div style="padding:22px;max-width:440px">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><img src="icons/icon-192.png" width="56" height="56" style="border-radius:14px" alt=""><div><h2 style="margin:0">ติดตั้งแอป “คิวรับยา”</h2><small style="color:var(--muted)">เปิดได้จากหน้าจอโฮมเหมือนแอปทั่วไป</small></div></div>
+    <div id="instBody"></div>
+    <div class="dlg-f"><span></span><button type="button" class="btn pri" onclick="document.getElementById('dlgInst').close()">เข้าใจแล้ว</button></div>
+  </div>
+</dialog>
+<script src="config.js?v=10"></script>
+<script src="common.js?v=10"></script>
+<script src="install.js?v=10"></script>
 <script>
 const {Store,esc,hhmm,today,fresh,DEF_SET,ls,ss,api,auth,setAuth,buildText,speak,voices}=PQ;
 const $=s=>document.querySelector(s);
@@ -463,7 +489,7 @@ function render(){
   for(const c of visCounters()){const v=s.serving[c],k=cst[c]||'';
     h+=`<div class="counter ${v?'busy':''} ${k?'st-'+k:''}" data-c="${c}">
       <div class="ch"><span class="lbl">ช่อง<b>${c}</b></span><span class="tag">${v?'กำลังเรียก':'ว่าง'}</span></div>
-      <div class="stbar"><button data-act="stat" data-c="${c}" data-v="" class="${k?'':'on'}">ปกติ</button><button data-act="stat" data-c="${c}" data-v="urgent" class="urgent ${k==='urgent'?'on':''}">🚨 ด่วน/ฉุกเฉิน</button><button data-act="stat" data-c="${c}" data-v="ipd" class="ipd ${k==='ipd'?'on':''}">🏥 ผู้ป่วยใน</button></div>
+      <div class="stbar"><button data-act="stat" data-c="${c}" data-v="" class="${k?'':'on'}">ปกติ</button><button data-act="stat" data-c="${c}" data-v="urgent" class="urgent ${k==='urgent'?'on':''}">🚨 ด่วน/ฉุกเฉิน</button><button data-act="stat" data-c="${c}" data-v="ipd" class="ipd ${k==='ipd'?'on':''}">🏥 ผู้ป่วยใน</button><button data-act="stat" data-c="${c}" data-v="counsel" class="counsel ${k==='counsel'?'on':''}">💬 ให้คำปรึกษา</button></div>
       ${k?`<div class="sttag ${k}">${PQ.CSTAT[k].i} กำลัง${PQ.CSTAT[k].t} — แสดงบนจอทีวี</div>`:''}
       <div class="cq">${v?esc(v.q):'—'}</div>
       <div class="cmeta">${v?'เรียกเมื่อ '+hhmm(v.t)+' · '+(v.n||1)+' ครั้ง'+(v.u?' · '+esc(v.u):''):'ยังไม่มีคิว'}</div>
