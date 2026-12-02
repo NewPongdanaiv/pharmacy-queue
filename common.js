@@ -69,7 +69,8 @@
       const u = new SpeechSynthesisUtterance(text); u.lang = 'th-TH';
       const v = pickVoice(s.voice); if (v) u.voice = v; u.rate = +s.rate || 0.9;
       let done = false; const fin = () => { if (!done) { done = true; clearTimeout(t); res(); } };
-      u.onend = fin; u.onerror = fin; const t = setTimeout(fin, 15000);
+      u.onend = fin; u.onerror = fin;
+      const t = setTimeout(() => { try { speechSynthesis.cancel(); } catch (e) {} fin(); }, 15000);   // เสียงค้าง → ยกเลิก ไม่ให้คิวถัดไปเงียบ
       speechSynthesis.resume(); speechSynthesis.speak(u);
     });
   }
@@ -104,7 +105,14 @@
     }
   }
   function netErr(e) { return /Failed to fetch|NetworkError|Load failed|network/i.test(e && e.message || '') ? 'ติดต่อเซิร์ฟเวอร์ไม่ได้ (อินเทอร์เน็ตหลุด หรือเครือข่าย รพ. บล็อก script.google.com)' : (e && e.message) || 'ไม่ทราบสาเหตุ'; }
-  async function post(body) { return readJSON(await fetch(CFG.gasUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })); }
+  /* ทุกคำขอมีเวลาจำกัด 20 วิ — เดิมถ้าเน็ตค้างกลางทาง คำขอจะรอตลอดไป ทำให้จอ “ค้าง” ไม่ดึงข้อมูลอีกเลย */
+  async function tfetch(url, opt) {
+    const ac = 'AbortController' in window ? new AbortController() : null, t = ac && setTimeout(() => ac.abort(), 20000);
+    try { return await fetch(url, Object.assign({}, opt, ac ? { signal: ac.signal } : {})); }
+    catch (e) { if (e && e.name === 'AbortError') throw new Error('เซิร์ฟเวอร์ไม่ตอบสนองเกิน 20 วินาที'); throw e; }
+    finally { t && clearTimeout(t); }
+  }
+  async function post(body) { return readJSON(await tfetch(CFG.gasUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })); }
 
   /* ---------- ระบบผู้ใช้ (เก็บใน Google Apps Script) ---------- */
   async function api(action, body) { return post(Object.assign({ action: action, token: auth().token || '' }, body || {})); }
@@ -148,8 +156,12 @@
         if (this.role !== 'display' && document.hidden) ms = Math.max(ms, 10000);
         return ms;
       };
-      let timer;
-      const loop = async () => { clearTimeout(timer); await this.poll(); timer = setTimeout(loop, gap()); };
+      let timer, running = false;
+      const loop = async () => {
+        if (running) return; running = true; clearTimeout(timer);
+        try { await this.poll(); } finally { running = false; timer = setTimeout(loop, gap()); }
+      };
+      this.pollNow = loop;
       timer = setTimeout(loop, gap());
       document.addEventListener('visibilitychange', () => { if (!document.hidden) loop(); });
       ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => { if (Date.now() - this.lastChange > 600000) { this.lastChange = Date.now(); loop(); } }, { passive: true }));
@@ -160,7 +172,7 @@
       if (this.pending.length) { await this.flush(); return; }   // ส่งค้างจากเน็ตหลุด → ส่งซ้ำ
       const g = this.gen;
       try {
-        const r = await readJSON(await fetch(CFG.gasUrl + '?action=get&v=' + this.v + '&role=' + this.role + '&_=' + Date.now()));
+        const r = await readJSON(await tfetch(CFG.gasUrl + '?action=get&v=' + this.v + '&role=' + this.role + '&_=' + Date.now()));
         if (this.busy || g !== this.gen) return;   // ระหว่างรอ มีการบันทึกใหม่แล้ว → ทิ้งผลเก่า (กันหน้าจอย้อนกลับ)
         this.online = true; this.lastOk = Date.now(); this.lastErr = '';
         const pg = +r.ping || 0;
@@ -173,7 +185,9 @@
       } catch (e) { const was = this.online; this.online = false; this.lastErr = netErr(e); if (was) this.emit(); }
     },
     /* ปุ่ม “เชื่อมต่อใหม่”: ลองส่ง/ดึงข้อมูลทันที ไม่ต้องรีเฟรชหน้า (รีเฟรชตอนยังไม่บันทึกจะทำให้ข้อมูลค้างหาย) */
-    async reconnect() { if (this.pending.length) return this.flush(); await this.poll(); this.emit(); return this.online; },
+    async reconnect() { if (this.pending.length) await this.flush(); else await this.poll(); this.emit(); return this.online; },
+    /* โหลดข้อมูลใหม่ทั้งชุดจากเซิร์ฟเวอร์ (ใช้ตอนสั่งรีเฟรชจอ) */
+    async resync() { if (this.mode !== 'cloud') { this.S = normalize(JSON.parse(ls(KEY) || 'null')); this.emit(); return; } this.v = -1; this._js = ''; await this.poll(); this.emit(); },
     /* emit เฉพาะเมื่อข้อมูลเปลี่ยนจริง — กันหน้าจอ re-render ทุก 2 วิ (ทำให้คลิกปุ่มหลุด) */
     recompute() {
       const s = clone(this.serverS); this.pending.forEach(f => f(s));
@@ -194,7 +208,7 @@
       if (this.busy) return this.busyP;
       this.busy = true;
       this.busyP = (async () => {
-        let tries = 0;
+        let tries = 0, failed = false;
         while (this.pending.length && tries < 8) {
           tries++;
           const fns = this.pending.slice(), draft = clone(this.serverS);
@@ -205,11 +219,11 @@
             this.online = true; this.lastOk = Date.now(); this.lastErr = '';
             if (r.ok) { this.gen++; this.serverS = st; this.v = r.v; this.pending.splice(0, fns.length); }
             else if (r.conflict) { if (r.v >= 0) { this.gen++; this.serverS = normalize(r.state); this.v = r.v; } else await new Promise(z => setTimeout(z, 800)); }
-            else { this.pending = []; this.serverS = r.state ? normalize(r.state) : this.serverS; PQ.onError && PQ.onError(r.error || 'บันทึกไม่สำเร็จ'); break; }
-          } catch (e) { this.online = false; this.lastErr = netErr(e); this.emit(); await new Promise(z => setTimeout(z, 1500)); }
+            else { failed = true; this.pending = []; this.serverS = r.state ? normalize(r.state) : this.serverS; PQ.onError && PQ.onError(r.error || 'บันทึกไม่สำเร็จ'); break; }
+          } catch (e) { this.online = false; this.lastErr = netErr(e); this.emit(); break; }
         }
         this.busy = false; this.recompute();
-        return !this.pending.length;
+        return !this.pending.length && !failed;   // true = ถึงเซิร์ฟเวอร์แล้วจริง
       })();
       return this.busyP;
     }

@@ -98,6 +98,8 @@ footer{display:flex;align-items:center;background:var(--foot);border-top:1px sol
 .pop-card .t1{font-size:clamp(22px,3vw,60px);color:var(--popt);font-weight:500}
 .pop-card .t2{font-size:clamp(120px,22vw,440px);font-weight:800;line-height:.95;color:#fff;text-shadow:0 10px 40px rgba(0,0,0,.35);font-variant-numeric:tabular-nums}
 .pop-card .t3{display:inline-block;margin-top:1vh;background:var(--amber);color:#3b2a00;font-weight:800;font-size:clamp(30px,4.6vw,92px);padding:.4vh 3vw;border-radius:999px}
+#dnote{position:fixed;left:50%;top:2vh;transform:translate(-50%,-150%);z-index:50;background:rgba(0,0,0,.7);color:#fff;font:600 clamp(14px,1.4vw,26px) Prompt;padding:1vh 2vw;border-radius:999px;transition:transform .35s}
+#dnote.show{transform:translate(-50%,0)}
 /* start overlay */
 #start{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:radial-gradient(900px 500px at 50% 30%,var(--start1),var(--start2));color:#fff;cursor:pointer;text-align:center;padding:16px}
 #start.hide{display:none}
@@ -154,6 +156,7 @@ footer{display:flex;align-items:center;background:var(--foot);border-top:1px sol
 
 <div class="status"><span id="stNet"></span><button id="btnFs">⛶ เต็มจอ</button><button id="btnTest">🔊 ทดสอบ</button></div>
 
+<div id="dnote"></div>
 <div id="pop"><div class="pop-card"><div class="t1">ขอเชิญหมายเลข</div><div class="t2" id="popNum">15</div><div class="t3" id="popCtr">รับยาช่อง 1</div></div></div>
 
 <div id="start">
@@ -165,8 +168,8 @@ footer{display:flex;align-items:center;background:var(--foot);border-top:1px sol
   </div>
 </div>
 
-<script src="config.js?v=16"></script>
-<script src="common.js?v=16"></script>
+<script src="config.js?v=18"></script>
+<script src="common.js?v=18"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 <script>
 const {Store,esc,buildText,speak,chime,thaiVoices}=PQ;
@@ -176,8 +179,9 @@ function tick(){const d=new Date();$('#clk').textContent=PQ.pad(d.getHours())+':
   $('#dte').textContent='วัน'+TH_DAY[d.getDay()]+'ที่ '+d.getDate()+' '+TH_MON[d.getMonth()]+' '+(d.getFullYear()+543)}
 setInterval(tick,1000);tick();
 
-let lastId=null,prevServing={},marqueeTxt='',audioOn=false;
+let lastId=null,prevServing={},marqueeTxt='',audioOn=false,lastCmd=undefined,playGen=0;
 const queue=[];let playing=false;
+let nt;function note(m){const el=$('#dnote');el.textContent=m;el.classList.add('show');clearTimeout(nt);nt=setTimeout(()=>el.classList.remove('show'),3500)}
 
 function render(s){
   const st=s.settings;
@@ -210,6 +214,7 @@ function render(s){
   /* new calls → announce */
   /* ยังไม่ได้ข้อมูลจริงจากเซิร์ฟเวอร์ → ยังไม่ตั้งจุดอ้างอิง (กันประกาศคิวเก่าย้อนหลังทั้งหมด) */
   if(Store.mode==='cloud'&&!Store.inited){net();return}
+  handleCmd(st);
   const maxId=s.calls.reduce((a,x)=>Math.max(a,x.id),0);
   if(lastId===null||maxId<lastId){lastId=maxId}
   else{const nw=s.calls.filter(x=>x.id>lastId).sort((a,b)=>a.id-b.id).slice(-3);   // เน็ตหลุดนาน → ประกาศเฉพาะ 3 คิวล่าสุด
@@ -219,8 +224,8 @@ function render(s){
 function net(){const el=$('#stNet');if(Store.mode==='local'){el.textContent='💻 เครื่องเดียว';el.className=''}else{el.textContent=Store.online?'☁️ ออนไลน์':'⚠️ ขาดการเชื่อมต่อ';el.className=Store.online?'':'off'}}
 
 async function play(){
-  if(playing)return;playing=true;
-  while(queue.length){
+  if(playing)return;playing=true;const g=++playGen;
+  while(queue.length&&g===playGen){
     const x=queue.shift(),s=Store.S.settings;
     $('#popNum').textContent=x.q;$('#popCtr').textContent='รับยาช่อง '+x.c;$('#pop').classList.add('show');
     $('#hero').classList.remove('flash');void $('#hero').offsetWidth;$('#hero').classList.add('flash');
@@ -232,7 +237,25 @@ async function play(){
     $('#pop').classList.remove('show');
     await new Promise(r=>setTimeout(r,600));
   }
-  playing=false;
+  if(g===playGen)playing=false;
+}
+
+/* ===== คำสั่งรีเฟรชจากหน้าลงข้อมูล (คนละเครื่องได้) =====
+   soft = ดึงข้อมูลใหม่ + รีเซ็ตเสียง/หน้าจอ โดยไม่โหลดหน้า (เสียงยังใช้ได้ ไม่ต้องแตะจอ)
+   hard = โหลดหน้าใหม่ทั้งหมด (ถ้าทีวีไม่ได้ตั้งเปิดเสียงอัตโนมัติ ต้องแตะจอ 1 ครั้ง) */
+async function softRefresh(){
+  note('🔄 กำลังรีเฟรชจอแสดงผล…');
+  playGen++;playing=false;queue.length=0;$('#pop').classList.remove('show');
+  try{speechSynthesis.cancel();speechSynthesis.resume()}catch(e){}
+  marqueeTxt='';prevServing={};
+  await Store.resync();
+  wake();render(Store.S);
+  note('✓ รีเฟรชจอแสดงผลแล้ว');
+}
+function handleCmd(st){const c=st.cmd;const id=c&&c.id;
+  if(lastCmd===undefined){lastCmd=id||null;return}          // คำสั่งเก่าก่อนเปิดจอ → ไม่ทำ
+  if(!id||id===lastCmd)return;lastCmd=id;
+  if(c.type==='hard'){note('🔄 กำลังโหลดหน้าใหม่…');setTimeout(()=>location.reload(),800)}else softRefresh();
 }
 
 function voiceCheck(){const ok=thaiVoices().length>0;$('#voiceWarn').innerHTML=ok?'':'<span class="warn">⚠️ ไม่พบเสียงภาษาไทยในเครื่องนี้ — แนะนำเปิดด้วย Microsoft Edge (มีเสียงภาษาไทยในตัว)</span>'}

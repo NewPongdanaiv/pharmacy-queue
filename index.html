@@ -54,6 +54,9 @@ main.grid{display:grid;grid-template-columns:minmax(330px,390px) 1fr;gap:18px;pa
 .mini{white-space:nowrap}
 .dwarn{margin-top:10px;background:var(--amber-l);border:1px solid #fcd34d;color:#92400e;border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.5;animation:in .25s ease-out}
 .dwarn.off{background:var(--red-l);border-color:#fca5a5;color:#991b1b}
+.add-row input:disabled{background:#fdf2f2;border-color:#fca5a5;color:#b91c1c}
+.add-row input:disabled::placeholder{color:#dc2626;letter-spacing:0;font-size:22px}
+body.offline .counter .btn,body.offline .qi .mini.call{opacity:.4}
 .dwarn .why{font-size:12px;opacity:.85;margin-top:4px;word-break:break-word}
 .dwarn .rc{margin-top:8px;width:100%;background:#fff;border-color:#fca5a5;color:#991b1b;font-weight:600}
 .dwarn .rc:hover{background:#fff5f5}
@@ -240,6 +243,7 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
     <span class="conn" id="conn"><i></i><span>จอแสดงผล</span></span>
     <button class="btn inst" data-install hidden title="ติดตั้งเป็นแอปบนมือถือ/คอม"><img src="icons/icon-192.png?v=2" alt="">ติดตั้งแอป</button>
     <button class="btn" id="btnDisplay">🖥️ เปิดจอแสดงคิว</button>
+    <button class="btn" id="btnRefreshTV" title="สั่งรีเฟรชจอแสดงผล (ทีวี) จากเครื่องนี้">🔄 รีเฟรชจอทีวี</button>
     <button class="btn" id="btnSettings">⚙️ ตั้งค่า</button>
     <button class="btn" id="btnNewDay">🔄 เริ่มวันใหม่</button>
     <button class="who" id="who" hidden><b id="whoName"></b><span class="rl" id="whoRole"></span> ▾</button>
@@ -368,6 +372,15 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
   </div>
 </dialog>
 
+<dialog id="dlgTV">
+  <div style="padding:22px;max-width:460px">
+    <h2>🔄 รีเฟรชจอแสดงผล (ทีวี)</h2>
+    <p style="margin:-6px 0 14px;color:var(--muted);font-size:13.5px">ใช้เมื่อจอทีวีค้าง ไม่ขึ้นคิวใหม่ หรือเสียงไม่ออก — สั่งจากเครื่องนี้ได้เลย ทีวีจะทำภายในไม่กี่วินาที</p>
+    <button type="button" class="btn pri" id="tvSoft" style="width:100%;padding:12px;text-align:left;margin-bottom:8px">🔄 รีเฟรชข้อมูลและเสียง <small style="display:block;opacity:.85;font-weight:400">แนะนำ · ไม่ต้องแตะจอ เสียงยังใช้ได้</small></button>
+    <button type="button" class="btn" id="tvHard" style="width:100%;padding:12px;text-align:left">♻️ โหลดหน้าจอใหม่ทั้งหมด <small style="display:block;color:var(--muted);font-weight:400">ใช้เมื่อแบบแรกไม่หาย · ถ้าทีวีไม่ได้ตั้งเปิดเสียงอัตโนมัติ ต้องมีคนแตะจอทีวี 1 ครั้งเพื่อเปิดเสียง</small></button>
+    <div class="dlg-f"><span></span><button type="button" class="btn" onclick="document.getElementById('dlgTV').close()">ปิด</button></div>
+  </div>
+</dialog>
 <dialog id="dlgInst">
   <div style="padding:22px;max-width:440px">
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><img src="icons/icon-192.png?v=2" width="56" height="56" style="border-radius:14px" alt=""><div><h2 style="margin:0">ติดตั้งแอป “คิวรับยา”</h2><small style="color:var(--muted)">เปิดได้จากหน้าจอโฮมเหมือนแอปทั่วไป</small></div></div>
@@ -375,9 +388,9 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
     <div class="dlg-f"><span></span><button type="button" class="btn pri" onclick="document.getElementById('dlgInst').close()">เข้าใจแล้ว</button></div>
   </div>
 </dialog>
-<script src="config.js?v=16"></script>
-<script src="common.js?v=16"></script>
-<script src="install.js?v=16"></script>
+<script src="config.js?v=18"></script>
+<script src="common.js?v=18"></script>
+<script src="install.js?v=18"></script>
 <script>
 const {Store,esc,hhmm,today,fresh,DEF_SET,ls,ss,api,auth,setAuth,buildText,speak,voices}=PQ;
 const $=s=>document.querySelector(s);
@@ -445,6 +458,11 @@ UF.addEventListener('submit',async e=>{e.preventDefault();$('#uErr').textContent
   $('#uSave').disabled=false;if(r){toast('✓ บันทึกผู้ใช้ '+UF.user.value.trim()+' แล้ว');newUserForm()}});
 $('#uNew').onclick=newUserForm;$('#uClose').onclick=()=>$('#dlgUsers').close();
 
+/* ===== ล็อกเมื่อไม่เชื่อมต่อ =====
+   โหมดออนไลน์: ติดต่อเซิร์ฟเวอร์ล่าสุดสำเร็จ (และไม่เกิน 90 วิ) ถึงจะลงคิว/เรียกคิวได้ — กันลงคิวแล้วไม่ถึงเซิร์ฟเวอร์ */
+function canWrite(){return Store.mode!=='cloud'||(Store.online&&Store.inited&&Date.now()-Store.lastOk<90000)}
+function blocked(){if(canWrite())return false;toast('⛔ ระบบไม่เชื่อมต่อ — ยังลงคิว/เรียกคิวไม่ได้ กด 🔄 เชื่อมต่อใหม่',true);conn();return true}
+
 /* ---------- state operations (pure on s) ---------- */
 function where(s,q){
   if(s.waiting.some(x=>x.q===q))return'อยู่ในคิวรอ';
@@ -473,15 +491,23 @@ function fixThai(t){t=t.replace(/[๐-๙]/g,d=>String(d.charCodeAt(0)-0x0E50));
   return t.split(/(\s+|,)/).map(w=>/[ๅภถุึคตจ\/]/.test(w)&&/^[ๅ\/\-ภถุึคตจ0-9]+$/.test(w)?w.replace(/[ๅ\/\-ภถุึคตจ]/g,ch=>TH_ROW[ch]):w).join('')}
 function addQueues(text){
   if(!text.trim())return;
+  if(blocked())return;
   const fixed=fixThai(text),items=fixed.split(/[\s,]+/).map(normQ).filter(Boolean);
   if(!items.length)return toast('ไม่พบเลขคิว — ตรวจสอบภาษาแป้นพิมพ์',true);
   if(fixed!==text)setTimeout(()=>toast('⌨️ แป้นพิมพ์เป็นภาษาไทย — แปลงเป็นเลข '+items.join(' ')+' ให้แล้ว'),2700);
   const added=[],skip=[];
   items.forEach(q=>{const w=where(S(),q);if(w||added.includes(q))skip.push(q+' ('+(w||'ซ้ำ')+')');else added.push(q)});
-  if(added.length){const t=Date.now();obAdd(added,t);Store.mutate(s=>added.forEach(q=>{if(!where(s,q))s.waiting.push({q,t})}))}
   if(skip.length)toast('ไม่ได้เพิ่ม: '+skip.join(', '),true);
-  else if(!Store.displayAlive()&&Date.now()-startedAt>=8000){toast('✓ เพิ่มคิว '+added.join(', ')+' แล้ว — ⚠️ แต่จอแสดงผลยังไม่เปิด คิวยังไม่ขึ้นทีวี',true);const w=$('#dwarn');w.classList.remove('flash');void w.offsetWidth;w.classList.add('flash')}
-  else toast('เพิ่มคิว '+added.join(', ')+' แล้ว');
+  if(!added.length)return;
+  const t=Date.now();obAdd(added,t);
+  const saving=Store.mutate(s=>added.forEach(q=>{if(!where(s,q))s.waiting.push({q,t})}));
+  if(Store.mode==='cloud'&&!skip.length)toast('⏳ กำลังบันทึกคิว '+added.join(', ')+' …');
+  saving.then(okSaved=>{
+    if(Store.mode==='cloud'&&!okSaved){toast('⚠️ คิว '+added.join(', ')+' ยังไม่ได้บันทึก (ระบบไม่เชื่อมต่อ) — เก็บสำรองไว้ในเครื่องแล้ว จะส่งให้เมื่อเชื่อมต่อได้',true);conn();return}
+    if(skip.length)return;
+    if(!Store.displayAlive()&&Date.now()-startedAt>=8000){toast('✓ บันทึกคิว '+added.join(', ')+' แล้ว — ⚠️ แต่จอแสดงผลยังไม่เปิด คิวยังไม่ขึ้นทีวี',true);const w=$('#dwarn');w.classList.remove('flash');void w.offsetWidth;w.classList.add('flash')}
+    else toast('✓ บันทึกคิว '+added.join(', ')+' แล้ว');
+  });
 }
 /* กันกดเบิ้ล/ดับเบิลคลิก: ปุ่มเรียกของแต่ละช่องกดซ้ำได้หลัง 1.2 วินาที */
 const lastAct={};
@@ -489,7 +515,7 @@ function guard(k,ms){const n=Date.now();if(lastAct[k]&&n-lastAct[k]<(ms||1200))r
 function callQ(q,c){if(!guard('c'+c))return;const t=Date.now(),re=S().serving[c]&&S().serving[c].q===q,r={};
   Store.mutate(s=>{r.ok=doCall(s,q,c,t)}).then(()=>{if(r.ok===false)toast('คิว '+q+' ถูกเรียก/เปลี่ยนสถานะจากเครื่องอื่นแล้ว',true)});
   pulse(c);toast((re?'🔁 เรียกซ้ำ ':'📢 เรียกคิว ')+q+' → ช่อง '+c)}
-function callNext(c){if(!guard('c'+c))return;if(!S().waiting.length)return toast('ไม่มีคิวรอ',true);const q=S().waiting[0].q,t=Date.now(),r={};
+function callNext(c){if(blocked())return;if(!guard('c'+c))return;if(!S().waiting.length)return toast('ไม่มีคิวรอ',true);const q=S().waiting[0].q,t=Date.now(),r={};
   Store.mutate(s=>{r.q=null;if(s.waiting.length){r.q=s.waiting[0].q;doCall(s,r.q,c,t)}}).then(()=>{
     if(r.q!==q)toast(r.q?'คิว '+q+' ถูกเรียกจากเครื่องอื่นแล้ว → ช่อง '+c+' ได้คิว '+r.q+' แทน':'คิวรอหมดแล้ว (เครื่องอื่นเรียกไปแล้ว)',true)});
   pulse(c);toast('📢 เรียกคิว '+q+' → ช่อง '+c)}
@@ -567,15 +593,21 @@ function conn(){
   const cloud=Store.mode==='cloud';
   $('#mode').textContent=cloud?(Store.online?'☁️ ออนไลน์':'⚠️ ขาดการเชื่อมต่อ'):'💻 โหมดเครื่องเดียว';
   const on=Store.displayAlive(),np=Store.pending.length;
-  $('#conn').classList.toggle('on',on);$('#conn span').textContent=on?'จอแสดงผล: เชื่อมต่อแล้ว':'จอแสดงผล: ยังไม่เปิด';
+  const unk=cloud&&started&&!canWrite();
+  $('#conn').classList.toggle('on',on&&!unk);$('#conn span').textContent=unk?'จอแสดงผล: ไม่ทราบ':on?'จอแสดงผล: เชื่อมต่อแล้ว':'จอแสดงผล: ยังไม่เปิด';
   if(cloud&&np)$('#mode').textContent=(Store.online?'⏳ กำลังบันทึก':'⚠️ ยังไม่ได้บันทึก')+' '+np+' รายการ';
   /* เตือนเมื่อจอแสดงผลไม่เปิด (รอ 8 วิแรกหลังเข้าระบบ ให้ตรวจสัญญาณจอก่อน) */
-  $('#dwarn').hidden=on||Date.now()-startedAt<8000;
+  $('#dwarn').hidden=on||unk||Date.now()-startedAt<8000;
   if(cloud&&started&&Store.inited&&!obDone)obReplay();
   obClean();   /* เปิดหน้ามาตอนเน็ตหลุด → พอต่อได้ค่อยกู้คืน */
-  const off=cloud&&started&&!Store.online;$('#netwarn').hidden=!off;$('#mode').classList.toggle('click',off);
+  const off=cloud&&started&&!canWrite();$('#netwarn').hidden=!off;$('#mode').classList.toggle('click',off);
+  if(cloud&&started&&!np)$('#mode').textContent=off?'⚠️ ไม่เชื่อมต่อ':'☁️ ออนไลน์';
+  /* ล็อกช่องลงคิวเมื่อไม่เชื่อมต่อ */
+  const qi=$('#qInput'),qb=$('#addForm button'),was=qi.disabled;qi.disabled=qb.disabled=off;document.body.classList.toggle('offline',off);
+  if(was&&!off){toast('✓ เชื่อมต่อได้แล้ว — ลงคิวได้ตามปกติ');if(!document.querySelector('dialog[open]'))qi.focus()}
+  qi.placeholder=off?'⛔ ระบบไม่เชื่อมต่อ':'เลขคิว';
   if(off){const ob=obGet().length;
-    $('#netMsg').textContent=np||ob?'— มีคิวที่ยังไม่ได้บันทึก '+Math.max(np,ob)+' รายการ (เก็บสำรองไว้ในเครื่องนี้แล้ว ไม่หายแม้รีเฟรช) ระบบจะส่งให้เองเมื่อเชื่อมต่อได้':'— ข้อมูลบนจออาจไม่ใช่ล่าสุด';
+    $('#netMsg').textContent='— ⛔ ลงคิว/เรียกคิวไม่ได้จนกว่าจะเชื่อมต่อได้'+(np||ob?' · มีคิวที่ยังไม่ได้บันทึก '+Math.max(np,ob)+' รายการ (สำรองไว้ในเครื่องแล้ว ไม่หายแม้รีเฟรช จะส่งให้เองเมื่อเชื่อมต่อได้)':'');
     $('#netWhy').textContent=Store.lastErr?'สาเหตุ: '+Store.lastErr:''}
 }
 
@@ -583,6 +615,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
   const a=b.dataset.act,q=b.dataset.q,c=b.dataset.c,t=Date.now(),cur=c&&S().serving[c];
   if(entryMode()&&!['delw','backw','undo'].includes(a))return toast('เครื่องนี้ตั้งเป็นลงคิวอย่างเดียว',true);
+  if(blocked())return;
   switch(a){
     case'call':callQ(q,c);break;
     case'stat':{const v=b.dataset.v;Store.mutate(s=>{const cs=Object.assign({},s.settings.cstat||{});if(v)cs[c]=v;else delete cs[c];s.settings.cstat=cs});
@@ -606,7 +639,13 @@ $('#mySel').onchange=e=>{const v=e.target.value;
   ls(MYKEY,v);render();$('#qInput').focus();
   toast(v==='entry'?'📝 เครื่องนี้: ลงคิวอย่างเดียว':+v?'เครื่องนี้แสดงเฉพาะช่อง '+v:'เครื่องนี้แสดงทุกช่องที่เปิด')};
 $('#btnDisplay').onclick=()=>window.open('display.html','pharmq_display');
-$('#btnNewDay').onclick=()=>{if(confirm('ล้างคิวทั้งหมดเพื่อเริ่มวันใหม่?\n(การตั้งค่าจะยังคงอยู่)'))newDay()};
+/* สั่งรีเฟรชจอทีวี: เขียนคำสั่งลงข้อมูลกลาง → จอทุกเครื่องเห็นแล้วทำเอง */
+$('#btnRefreshTV').onclick=()=>$('#dlgTV').showModal();
+function sendTV(type){const id=Date.now()+'-'+Math.random().toString(36).slice(2,6);
+  Store.mutate(s=>{s.settings.cmd={id,type}});$('#dlgTV').close();
+  toast(type==='hard'?'♻️ ส่งคำสั่งโหลดจอทีวีใหม่แล้ว':'🔄 ส่งคำสั่งรีเฟรชจอทีวีแล้ว — ทีวีจะรีเฟรชภายในไม่กี่วินาที')}
+$('#tvSoft').onclick=()=>{if(!blocked())sendTV('soft')};$('#tvHard').onclick=()=>{if(!blocked())sendTV('hard')};
+$('#btnNewDay').onclick=()=>{if(blocked())return;if(confirm('ล้างคิวทั้งหมดเพื่อเริ่มวันใหม่?\n(การตั้งค่าจะยังคงอยู่)'))newDay()};
 /* ถามล้างคิวอัตโนมัติ (เปิดหน้าค้างข้ามคืน/เปิดเช้า): ล้างเฉพาะถ้ายังเป็นข้อมูลวันเก่าจริง ณ ตอนบันทึก
    — กันกรณีกล่องถามค้างตั้งแต่เที่ยงคืน แล้วมีคนกด OK ตอนสาย ล้างคิวของวันนี้ทิ้ง */
 function newDayIfStale(d){Store.mutate(s=>{if(s.date===d)return;const n=fresh(s.seq);n.settings=Object.assign({},s.settings,{cstat:{}});n.date=d;Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,n)});toast('เริ่มวันใหม่แล้ว')}
@@ -634,12 +673,12 @@ $('#resetDef').onclick=()=>{const d=DEF_SET;
   toast('คืนค่าเริ่มต้นในฟอร์มแล้ว — กด “บันทึก” เพื่อใช้งาน')};
 F.rate.oninput=()=>$('#rateV').textContent=(+F.rate.value).toFixed(2);
 $('#testVoice').onclick=()=>{const s=formSet();'speechSynthesis' in window&&speechSynthesis.cancel();speak(buildText('15',1,s),s)};
-$('#dlg').addEventListener('close',()=>{if($('#dlg').returnValue!=='ok')return;const ns=formSet(),t=Date.now();
+$('#dlg').addEventListener('close',()=>{if($('#dlg').returnValue!=='ok')return;if(blocked())return;const ns=formSet(),t=Date.now();
   if(!ns.open.length){toast('ต้องเปิดอย่างน้อย 1 ช่อง — ไม่ได้บันทึก',true);return}
   ns.counters=Math.max(...ns.open);
   Store.mutate(s=>{for(const k in s.serving){if(!ns.open.includes(+k)&&s.serving[k]){s.waiting.unshift({q:s.serving[k].q,t});s.serving[k]=null}}
     const cs={};Object.entries((s.settings&&s.settings.cstat)||{}).forEach(([k,v])=>{if(ns.open.includes(+k))cs[k]=v});
-    s.settings=Object.assign(ns,{cstat:cs})});
+    s.settings=Object.assign(ns,{cstat:cs,cmd:s.settings.cmd})});
   toast('บันทึกการตั้งค่าแล้ว · ช่องที่เปิด: '+ns.open.join(', '))});
 
 async function reconnect(){const b=$('#btnRecon');b.disabled=true;b.textContent='⏳ กำลังเชื่อมต่อ…';
@@ -665,7 +704,7 @@ async function obReplay(){if(Store.mode!=='cloud'||!Store.inited)return;obDone=t
 Store.on(()=>setTimeout(obClean,0));
 
 /* ยังมีข้อมูลที่ยังไม่ถึงเซิร์ฟเวอร์ → เตือนก่อนปิด/รีเฟรช (กันคิวหาย) */
-window.addEventListener('beforeunload',e=>{if(Store.mode==='cloud'&&(Store.pending.length||obGet().length)){e.preventDefault();e.returnValue='ยังมีคิวที่ยังไม่ได้บันทึก'}});
+window.addEventListener('beforeunload',e=>{obClean();if(Store.mode==='cloud'&&(Store.pending.length||obGet().length)){e.preventDefault();e.returnValue='ยังมีคิวที่ยังไม่ได้บันทึก'}});
 Store.on(()=>setTimeout(conn,0));
 
 /* ---------- start ---------- */
