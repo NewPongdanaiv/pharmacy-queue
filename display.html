@@ -168,8 +168,8 @@ footer{display:flex;align-items:center;background:var(--foot);border-top:1px sol
   </div>
 </div>
 
-<script src="config.js?v=21"></script>
-<script src="common.js?v=21"></script>
+<script src="config.js?v=23"></script>
+<script src="common.js?v=23"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 <script>
 const {Store,esc,buildText,speak,chime,thaiVoices}=PQ;
@@ -265,11 +265,20 @@ if('speechSynthesis' in window){speechSynthesis.onvoiceschanged=voiceCheck;setTi
 let wl=null;async function wake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible')wl=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
 /* ?autostart=1 สำหรับเครื่องทีวีที่ตั้ง Edge ให้เล่นเสียงอัตโนมัติ (ดู README) */
-if(new URLSearchParams(location.search).get('tv')==='1')$('#startH').textContent='คลิกที่จอนี้ 1 ครั้ง เพื่อเปิดเสียงและแสดงเต็มจอ';
+const TVMODE=new URLSearchParams(location.search).get('tv')==='1';
+if(TVMODE)$('#startH').innerHTML='กด <span style="background:#fbbf24;color:#3b2a00;border-radius:.6vw;padding:0 1vw">Enter</span> ที่คีย์บอร์ด 1 ครั้ง<br><small style="font-size:.6em;opacity:.85">(หรือคลิกที่จอนี้) เพื่อเปิดเสียงและแสดงเต็มจอ</small>';
+else $('#startH').innerHTML='แตะหน้าจอ หรือกด Enter เพื่อเริ่มใช้งานจอแสดงคิว';
 if(new URLSearchParams(location.search).get('autostart')==='1'){audioOn=true;$('#start').classList.add('hide');wake()}
-$('#start').onclick=()=>{audioOn=true;$('#start').classList.add('hide');chime();wake();
+function startTV(){if($('#start').classList.contains('hide'))return;
+  audioOn=true;$('#start').classList.add('hide');chime();wake();
   try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}
-  if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})};
+  const fs=document.documentElement.requestFullscreen?document.documentElement.requestFullscreen().catch(()=>{}):Promise.resolve();
+  /* เปิดจากปุ่มในหน้าจ่ายยา → เริ่มแล้วคืนโฟกัสให้หน้าจ่ายยา (ไม่ต้องเลื่อนเมาส์กลับ) */
+  if(TVMODE&&window.opener)fs.then(()=>setTimeout(()=>{try{window.opener.focus()}catch(e){}},400))}
+$('#start').onclick=startTV;
+/* กดปุ่มใดก็ได้บนคีย์บอร์ด (Enter / Space) ก็เริ่มได้ — ไม่ต้องเลื่อนเมาส์ไปที่ทีวี */
+document.addEventListener('keydown',e=>{if(!$('#start').classList.contains('hide')&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();startTV()}});
+window.focus();
 $('#btnFs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});
 $('#btnTest').onclick=()=>{audioOn=true;queue.push({q:'15',c:1});play()};
 /* keep Chrome speech engine awake */

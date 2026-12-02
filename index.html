@@ -408,9 +408,9 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
     <div class="dlg-f"><span></span><button type="button" class="btn pri" onclick="document.getElementById('dlgInst').close()">เข้าใจแล้ว</button></div>
   </div>
 </dialog>
-<script src="config.js?v=22"></script>
-<script src="common.js?v=22"></script>
-<script src="install.js?v=22"></script>
+<script src="config.js?v=23"></script>
+<script src="common.js?v=23"></script>
+<script src="install.js?v=23"></script>
 <script>
 const {Store,esc,hhmm,today,fresh,DEF_SET,ls,ss,api,auth,setAuth,buildText,speak,voices}=PQ;
 const $=s=>document.querySelector(s);
@@ -687,9 +687,10 @@ async function openDisplay(){
   let tv=null;
   try{if('getScreenDetails' in window){const sd=await window.getScreenDetails();
     tv=sd.screens.find(x=>x!==sd.currentScreen&&!x.isPrimary)||sd.screens.find(x=>x!==sd.currentScreen)||null}}catch(e){}
-  if(tv){const w=window.open('display.html?tv=1','pharmq_display',`popup,left=${tv.availLeft},top=${tv.availTop},width=${tv.availWidth},height=${tv.availHeight}`);
-    if(w){try{w.moveTo(tv.availLeft,tv.availTop);w.resizeTo(tv.availWidth,tv.availHeight)}catch(e){}
-      toast('🖥️ เปิดจอแสดงผลที่ทีวีแล้ว — คลิกที่จอทีวี 1 ครั้งเพื่อเปิดเสียงและเต็มจอ');return}}
+  if(tv){/* fullscreen = ขอเปิดแบบเต็มจอทันที (Chrome/Edge รุ่นใหม่ที่อนุญาตสิทธิ์จัดการหน้าต่างแล้ว) — ไม่รองรับก็เปิดเต็มพื้นที่จอแทน */
+    const w=window.open('display.html?tv=1','pharmq_display',`popup,fullscreen,left=${tv.availLeft},top=${tv.availTop},width=${tv.availWidth},height=${tv.availHeight}`);
+    if(w){try{w.moveTo(tv.availLeft,tv.availTop);w.resizeTo(tv.availWidth,tv.availHeight)}catch(e){}try{w.focus()}catch(e){}
+      toast('🖥️ เปิดจอแสดงผลที่ทีวีแล้ว — กด Enter ที่คีย์บอร์ด 1 ครั้ง (ไม่ต้องเลื่อนเมาส์) เพื่อเปิดเสียงและเต็มจอ');return}}
   window.open('display.html','pharmq_display');
   toast(tv===null&&!('getScreenDetails' in window)?'เปิดจอแสดงผลแล้ว — ลากหน้าต่างไปที่ทีวี (เบราว์เซอร์นี้ย้ายจอให้อัตโนมัติไม่ได้ แนะนำ Edge/Chrome)':'เปิดจอแสดงผลแล้ว — ถ้าไม่ไปที่ทีวี: ต่อทีวีแบบ “ขยายจอ (Extend)” และอนุญาตสิทธิ์จัดการหน้าต่าง');
 }
