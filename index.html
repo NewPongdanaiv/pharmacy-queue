@@ -52,6 +52,12 @@ main.grid{display:grid;grid-template-columns:minmax(330px,390px) 1fr;gap:18px;pa
 .card-h{flex-wrap:wrap;gap:8px}.card-h h2{white-space:nowrap}
 .card-h .hr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
 .mini{white-space:nowrap}
+#tvBan{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:14px;background:#fbbf24;color:#3b2a00;border-radius:18px;padding:12px 14px 12px 18px;box-shadow:0 18px 50px rgba(0,0,0,.25);max-width:calc(100vw - 24px);animation:tvb 1.4s ease-in-out infinite}
+#tvBan[hidden]{display:none}
+@keyframes tvb{50%{box-shadow:0 18px 50px rgba(0,0,0,.25),0 0 0 8px rgba(251,191,36,.35)}}
+.tvb-ic{font-size:30px}.tvb-tx{display:flex;flex-direction:column;line-height:1.3}.tvb-tx b{font:700 19px Prompt}.tvb-tx span{font-size:13.5px}
+#tvBanGo{background:#3b2a00;color:#fff;border-color:#3b2a00;font-weight:600}
+.tvb-x{border:0;background:none;font-size:16px;cursor:pointer;color:#3b2a00;opacity:.6;padding:4px}
 .dwarn{margin-top:10px;background:var(--amber-l);border:1px solid #fcd34d;color:#92400e;border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.5;animation:in .25s ease-out}
 .dwarn.off{background:var(--red-l);border-color:#fca5a5;color:#991b1b}
 .add-row input:disabled{background:#fdf2f2;border-color:#fca5a5;color:#b91c1c}
@@ -308,6 +314,12 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
 </footer>
 
 <div class="toast" id="toast"></div>
+<div id="tvBan" hidden>
+  <div class="tvb-ic">📺⌨️</div>
+  <div class="tvb-tx"><b id="tvBanT">กด Enter ที่คีย์บอร์ด 1 ครั้ง</b><span id="tvBanS">เพื่อเปิดเสียงและแสดงเต็มจอที่ทีวี</span></div>
+  <button type="button" class="btn" id="tvBanGo">ไปที่จอทีวี</button>
+  <button type="button" class="tvb-x" id="tvBanX" title="ซ่อน">✕</button>
+</div>
 
 <dialog id="dlg">
   <form method="dialog" id="setForm">
@@ -408,9 +420,9 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
     <div class="dlg-f"><span></span><button type="button" class="btn pri" onclick="document.getElementById('dlgInst').close()">เข้าใจแล้ว</button></div>
   </div>
 </dialog>
-<script src="config.js?v=23"></script>
-<script src="common.js?v=23"></script>
-<script src="install.js?v=23"></script>
+<script src="config.js?v=24"></script>
+<script src="common.js?v=24"></script>
+<script src="install.js?v=24"></script>
 <script>
 const {Store,esc,hhmm,today,fresh,DEF_SET,ls,ss,api,auth,setAuth,buildText,speak,voices}=PQ;
 const $=s=>document.querySelector(s);
@@ -683,6 +695,21 @@ $('#mySel').onchange=e=>{const v=e.target.value;
   toast(v==='entry'?'📝 เครื่องนี้: ลงคิวอย่างเดียว':+v?'เครื่องนี้แสดงเฉพาะช่อง '+v:'เครื่องนี้แสดงทุกช่องที่เปิด')};
 /* เปิดจอแสดงผลไปที่ทีวี (จอที่ 2) อัตโนมัติ — ใช้ Window Management API ของ Chrome/Edge
    ครั้งแรกเบราว์เซอร์จะถามสิทธิ์ “จัดการหน้าต่างบนจอทั้งหมด” → กดอนุญาต · ถ้าไม่รองรับ/ไม่อนุญาต เปิดหน้าต่างปกติ */
+/* ===== แจ้งให้กด Enter ที่ทีวี — ค้างไว้จนจอทีวีเริ่มทำงานจริง (เช็กจากหน้าต่างทีวีโดยตรง) ===== */
+let tvWin=null,tvTimer=null;
+function tvStarted(w){try{const st=w.document.getElementById('start');return !!st&&st.classList.contains('hide')}catch(e){return false}}
+function watchTV(w){tvWin=w;clearInterval(tvTimer);if(!w)return;$('#tvBan').hidden=false;
+  tvTimer=setInterval(()=>{
+    if(!tvWin||tvWin.closed){$('#tvBan').hidden=true;clearInterval(tvTimer);return}
+    if(tvStarted(tvWin)){$('#tvBan').hidden=true;clearInterval(tvTimer);toast('✓ จอทีวีพร้อมแล้ว — เปิดเสียงและเต็มจอเรียบร้อย');return}
+    /* โฟกัสอยู่ที่หน้าจ่ายยา → Enter ตรงนี้ไม่ถึงทีวี ต้องกด “ไปที่จอทีวี” ก่อน */
+    const here=document.hasFocus();
+    $('#tvBanT').textContent=here?'กดปุ่ม “ไปที่จอทีวี” แล้วกด Enter':'กด Enter ที่คีย์บอร์ด 1 ครั้ง';
+    $('#tvBanS').textContent=here?'จอทีวียังไม่เปิดเสียง — ต้องกด Enter ขณะอยู่ที่หน้าจอทีวี':'เพื่อเปิดเสียงและแสดงเต็มจอที่ทีวี';
+  },400)}
+$('#tvBanGo').onclick=()=>{if(tvWin&&!tvWin.closed){try{tvWin.focus()}catch(e){}}else openDisplay()};
+$('#tvBanX').onclick=()=>{$('#tvBan').hidden=true;clearInterval(tvTimer)};
+
 async function openDisplay(){
   let tv=null;
   try{if('getScreenDetails' in window){const sd=await window.getScreenDetails();
@@ -690,8 +717,8 @@ async function openDisplay(){
   if(tv){/* fullscreen = ขอเปิดแบบเต็มจอทันที (Chrome/Edge รุ่นใหม่ที่อนุญาตสิทธิ์จัดการหน้าต่างแล้ว) — ไม่รองรับก็เปิดเต็มพื้นที่จอแทน */
     const w=window.open('display.html?tv=1','pharmq_display',`popup,fullscreen,left=${tv.availLeft},top=${tv.availTop},width=${tv.availWidth},height=${tv.availHeight}`);
     if(w){try{w.moveTo(tv.availLeft,tv.availTop);w.resizeTo(tv.availWidth,tv.availHeight)}catch(e){}try{w.focus()}catch(e){}
-      toast('🖥️ เปิดจอแสดงผลที่ทีวีแล้ว — กด Enter ที่คีย์บอร์ด 1 ครั้ง (ไม่ต้องเลื่อนเมาส์) เพื่อเปิดเสียงและเต็มจอ');return}}
-  window.open('display.html','pharmq_display');
+      watchTV(w);return}}
+  watchTV(window.open('display.html','pharmq_display'));
   toast(tv===null&&!('getScreenDetails' in window)?'เปิดจอแสดงผลแล้ว — ลากหน้าต่างไปที่ทีวี (เบราว์เซอร์นี้ย้ายจอให้อัตโนมัติไม่ได้ แนะนำ Edge/Chrome)':'เปิดจอแสดงผลแล้ว — ถ้าไม่ไปที่ทีวี: ต่อทีวีแบบ “ขยายจอ (Extend)” และอนุญาตสิทธิ์จัดการหน้าต่าง');
 }
 $('#btnDisplay').onclick=openDisplay;
