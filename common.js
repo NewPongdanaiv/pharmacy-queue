@@ -16,7 +16,7 @@
 
   const DEF_SET = {
     hospital: 'โรงพยาบาลเขวาสินรินทร์', dept: 'ห้องจ่ายยาผู้ป่วยนอก', counters: 3, open: [1, 2, 3], cstat: {}, repeat: 2, rate: 0.85, voice: '',
-    suffix: 'ค่ะ', digit: false, chime: true, waitShow: 15,
+    suffix: 'ค่ะ', digit: false, chime: true, waitShow: 15, theme: 'teal',
     marquee: 'กรุณาตรวจสอบชื่อ-นามสกุล และจำนวนยาให้ถูกต้องก่อนออกจากห้องยา  •  หากมีข้อสงสัยเรื่องการใช้ยา สอบถามเภสัชกรได้ทุกช่อง  •  ผู้ที่ถูกเรียกแล้วแต่ไม่อยู่ กรุณาติดต่อเจ้าหน้าที่ห้องยา'
   };
   /* ช่องที่เปิดใช้งาน เช่น [2,4] (ข้อมูลเก่าที่มีแค่ counters:3 → [1,2,3]) */
@@ -26,6 +26,8 @@
     return [...new Set(a)].sort((x, y) => x - y);
   }
   /* สถานะช่อง */
+  /* ธีมจอแสดงผล [ชื่อ, สีพื้น, สีเน้น] */
+  const THEMES = { teal: ['เขียวน้ำทะเล', '#0b2630', '#2dd4bf'], navy: ['น้ำเงิน', '#0b1733', '#60a5fa'], purple: ['ม่วง', '#1a1033', '#c084fc'], forest: ['เขียวป่า', '#0a2416', '#4ade80'], wine: ['แดงเลือดหมู', '#2a0f17', '#fb7185'], light: ['สว่าง (พื้นขาว)', '#f4f8f9', '#0d9488'] };
   const CSTAT = { urgent: { t: 'จ่ายยาด่วน/ฉุกเฉิน', i: '🚨' }, ipd: { t: 'จ่ายยาผู้ป่วยใน', i: '🏥' }, counsel: { t: 'ให้คำปรึกษาด้านยา', i: '💬' } };
   const fresh = seq => ({ date: today(), settings: clone(DEF_SET), waiting: [], serving: {}, missed: [], done: [], doneCount: 0, calls: [], seq: seq || 0 });
   function normalize(s) {
@@ -36,6 +38,7 @@
     o.settings.open = openCounters(o.settings); o.settings.counters = Math.max.apply(null, o.settings.open);
     const cs = o.settings.cstat && typeof o.settings.cstat === 'object' ? o.settings.cstat : {}; o.settings.cstat = {};
     Object.keys(cs).forEach(k => { if (CSTAT[cs[k]]) o.settings.cstat[k] = cs[k]; });
+    if (!THEMES[o.settings.theme]) o.settings.theme = 'teal';
     ['waiting', 'missed', 'done', 'calls'].forEach(k => { o[k] = Array.isArray(s[k]) ? s[k].slice(-LIM[k]) : []; });
     o.serving = s.serving && typeof s.serving === 'object' ? s.serving : {};
     o.doneCount = Math.max(+s.doneCount || 0, o.done.length);
@@ -195,5 +198,5 @@
     }
   };
 
-  window.PQ = { CFG, AUTH, openCounters, CSTAT, api, auth, setAuth, remembered, LIM, pad, esc, today, hhmm, clone, ls, ss, DEF_SET, fresh, normalize, TD, thaiNum, spokenQ, buildText, voices, thaiVoices, pickVoice, speak, chime, Store };
+  window.PQ = { CFG, AUTH, openCounters, CSTAT, THEMES, api, auth, setAuth, remembered, LIM, pad, esc, today, hhmm, clone, ls, ss, DEF_SET, fresh, normalize, TD, thaiNum, spokenQ, buildText, voices, thaiVoices, pickVoice, speak, chime, Store };
 })();

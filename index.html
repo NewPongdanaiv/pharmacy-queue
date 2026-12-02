@@ -118,6 +118,15 @@ body.disp.addopen .input-card{display:block}
 .cbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px;color:var(--muted)}
 .cbar select{font:500 14px Prompt;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
 .cbar .hint{margin-left:auto;font-size:12.5px}
+.thm{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.thm label{flex-direction:column!important;gap:0!important;cursor:pointer}
+.thm input{display:none}
+.thm .sw{display:block;border:2px solid var(--line);border-radius:12px;overflow:hidden;transition:.15s;background:#fff}
+.thm .sw i{display:flex;align-items:flex-end;gap:4px;height:46px;padding:7px}
+.thm .sw i b{display:block;border-radius:5px;flex:1;height:60%}.thm .sw i b:first-child{height:100%;flex:1.6}
+.thm .sw em{display:block;font:500 12.5px Prompt;font-style:normal;color:var(--ink);padding:5px 6px;text-align:center}
+.thm input:checked+.sw{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-l)}
+.thm input:checked+.sw em::before{content:'✓ ';color:var(--pri)}
 .ochk{display:flex;gap:6px;flex-wrap:wrap}
 .ochk label{flex-direction:row!important;align-items:center;gap:0!important}
 .ochk input{display:none}
@@ -274,6 +283,7 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
       <label>ชื่อโรงพยาบาล<input name="hospital"></label>
       <label>ชื่อหน่วยงาน / ห้องยา<input name="dept"></label>
       <label class="full">ช่องจ่ายยาที่เปิดใช้งาน (เลือกได้หลายช่อง)<div class="ochk" id="openChk"></div></label>
+      <label class="full">🎨 ธีมสีจอแสดงผล (ทีวี)<div class="thm" id="thmPick"></div></label>
       <label>จำนวนครั้งที่ประกาศต่อการเรียก
         <select name="repeat"><option value="1">1 ครั้ง</option><option value="2">2 ครั้ง</option><option value="3">3 ครั้ง</option></select></label>
       <label>เสียงพูด (ของเครื่องจอแสดงผล)<select name="voice"></select></label>
@@ -343,9 +353,9 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
     <div class="dlg-f"><span></span><button type="button" class="btn pri" onclick="document.getElementById('dlgInst').close()">เข้าใจแล้ว</button></div>
   </div>
 </dialog>
-<script src="config.js?v=11"></script>
-<script src="common.js?v=11"></script>
-<script src="install.js?v=11"></script>
+<script src="config.js?v=12"></script>
+<script src="common.js?v=12"></script>
+<script src="install.js?v=12"></script>
 <script>
 const {Store,esc,hhmm,today,fresh,DEF_SET,ls,ss,api,auth,setAuth,buildText,speak,voices}=PQ;
 const $=s=>document.querySelector(s);
@@ -565,8 +575,9 @@ function fillVoices(sel){const v=voices();const th=v.filter(x=>/^th/i.test(x.lan
   if(sel&&![...F.voice.options].some(o=>o.value===sel))F.voice.insertAdjacentHTML('beforeend',`<option>${esc(sel)}</option>`);
   F.voice.value=sel||''}
 if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>fillVoices(F.voice.value||S().settings.voice);
-function formSet(){return{hospital:F.hospital.value.trim()||DEF_SET.hospital,dept:F.dept.value.trim(),open:[...F.querySelectorAll('#openChk input:checked')].map(x=>+x.value),repeat:+F.repeat.value,voice:F.voice.value,rate:+F.rate.value,suffix:F.suffix.value,digit:F.digit.value==='1',chime:F.chime.checked,waitShow:Math.min(40,Math.max(4,parseInt(F.waitShow.value)||15)),marquee:F.marquee.value}}
+function formSet(){return{hospital:F.hospital.value.trim()||DEF_SET.hospital,dept:F.dept.value.trim(),open:[...F.querySelectorAll('#openChk input:checked')].map(x=>+x.value),repeat:+F.repeat.value,voice:F.voice.value,rate:+F.rate.value,suffix:F.suffix.value,digit:F.digit.value==='1',chime:F.chime.checked,waitShow:Math.min(40,Math.max(4,parseInt(F.waitShow.value)||15)),theme:(F.querySelector('#thmPick input:checked')||{}).value||'teal',marquee:F.marquee.value}}
 $('#btnSettings').onclick=()=>{const s=S().settings,op=PQ.openCounters(s);
+  $('#thmPick').innerHTML=Object.entries(PQ.THEMES).map(([k,[n,bg,ac]])=>`<label title="${n}"><input type="radio" name="thm" value="${k}" ${(s.theme||'teal')===k?'checked':''}><span class="sw"><i style="background:${bg}"><b style="background:${ac}"></b><b style="background:${ac};opacity:.55"></b><b style="background:#fbbf24"></b></i><em>${n}</em></span></label>`).join('');
   $('#openChk').innerHTML=[1,2,3,4,5,6,7,8,9].map(c=>`<label><input type="checkbox" value="${c}" ${op.includes(c)?'checked':''}><span>${c}</span></label>`).join('');
   ['hospital','dept','repeat','rate','suffix','waitShow','marquee'].forEach(k=>F[k].value=s[k]);F.digit.value=s.digit?'1':'0';F.chime.checked=s.chime;fillVoices(s.voice);$('#rateV').textContent=(+s.rate).toFixed(2);
   $('#modeNote').textContent=Store.mode==='cloud'?'โหมดออนไลน์: ข้อมูลซิงค์ผ่าน Google Apps Script — ทุกเครื่องเห็นข้อมูลเดียวกัน':'โหมดเครื่องเดียว: หน้าลงข้อมูลและจอแสดงคิวต้องเปิดบนคอมเครื่องเดียวกัน (เบราว์เซอร์เดียวกัน) — หากต้องการเชื่อมข้ามเครื่อง ใส่ URL Google Apps Script ใน config.js';
@@ -575,6 +586,7 @@ $('#btnSettings').onclick=()=>{const s=S().settings,op=PQ.openCounters(s);
 $('#resetDef').onclick=()=>{const d=DEF_SET;
   F.repeat.value=d.repeat;F.rate.value=d.rate;$('#rateV').textContent=(+d.rate).toFixed(2);F.suffix.value=d.suffix;
   F.digit.value=d.digit?'1':'0';F.chime.checked=d.chime;F.waitShow.value=d.waitShow;F.voice.value='';
+  const th=F.querySelector('#thmPick input[value="'+d.theme+'"]');if(th)th.checked=true;
   toast('คืนค่าเริ่มต้นในฟอร์มแล้ว — กด “บันทึก” เพื่อใช้งาน')};
 F.rate.oninput=()=>$('#rateV').textContent=(+F.rate.value).toFixed(2);
 $('#testVoice').onclick=()=>{const s=formSet();'speechSynthesis' in window&&speechSynthesis.cancel();speak(buildText('15',1,s),s)};
