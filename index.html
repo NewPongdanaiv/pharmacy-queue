@@ -408,9 +408,9 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
     <div class="dlg-f"><span></span><button type="button" class="btn pri" onclick="document.getElementById('dlgInst').close()">เข้าใจแล้ว</button></div>
   </div>
 </dialog>
-<script src="config.js?v=21"></script>
-<script src="common.js?v=21"></script>
-<script src="install.js?v=21"></script>
+<script src="config.js?v=22"></script>
+<script src="common.js?v=22"></script>
+<script src="install.js?v=22"></script>
 <script>
 const {Store,esc,hhmm,today,fresh,DEF_SET,ls,ss,api,auth,setAuth,buildText,speak,voices}=PQ;
 const $=s=>document.querySelector(s);
@@ -625,10 +625,10 @@ function render(){
   const sel=$('#mySel'),html=opts.join('');if(sel.dataset.h!==html){sel.innerHTML=html;sel.dataset.h=html}sel.value=EM?'entry':String(open.includes(m)?m:0);
   $('#openHint').textContent='ช่องที่เปิดวันนี้: '+open.join(', ')+(isAdmin()?' (แก้ได้ที่ ⚙️ ตั้งค่า)':'');
 
-  $('#missList').innerHTML=s.missed.length?lim('m',s.missed.slice().reverse()).map(x=>`<li class="qi"><span class="qn">${esc(x.q)}</span><span class="meta">ช่อง ${x.c} · ${hhmm(x.t)}</span><div class="acts">${cbtns(x.q)}<button class="mini" data-act="backw" data-q="${esc(x.q)}" title="คืนเข้าคิวรอ (ลำดับแรก)">↩ รอ</button>${entryMode()?'':`<button class="mini x" data-act="delm" data-q="${esc(x.q)}" title="ลบ">✕</button>`}</div></li>`).join('')+more('m',s.missed.length):'<li class="empty">ไม่มี</li>';
+  $('#missList').innerHTML=s.missed.length?lim('m',s.missed.slice().reverse()).map(x=>`<li class="qi"><span class="qn">${esc(x.q)}</span><span class="meta">ช่อง ${x.c} · ${hhmm(x.t)}</span><div class="acts">${cbtns(x.q)}<button class="mini" data-act="backw" data-q="${esc(x.q)}" title="คืนเข้าคิวรอ (ต่อท้ายคิว)">↩ รอ</button>${entryMode()?'':`<button class="mini x" data-act="delm" data-q="${esc(x.q)}" title="ลบ">✕</button>`}</div></li>`).join('')+more('m',s.missed.length):'<li class="empty">ไม่มี</li>';
 
   const kD=term('srchD'),dl=kD?s.done.slice().reverse().filter(x=>x.q.includes(kD)):lim('d',s.done.slice(-40).reverse());
-  $('#doneList').innerHTML=!s.done.length?'<li class="empty">ยังไม่มี</li>':kD&&!dl.length?srchMiss(s,kD):srchHint(s,kD,s.done)+dl.map(x=>`<li class="qi${kD?' hit':''}"><span class="qn">${esc(x.q)}</span><span class="meta">ช่อง ${x.c} · ${hhmm(x.t)}${x.u?' · '+esc(x.u):''}</span><div class="acts"><button class="mini" data-act="undo" data-q="${esc(x.q)}" title="ยกเลิก คืนเข้าคิวรอ">↩ คืนคิว</button></div></li>`).join('')+(kD?'':more('d',Math.min(40,s.done.length)));
+  $('#doneList').innerHTML=!s.done.length?'<li class="empty">ยังไม่มี</li>':kD&&!dl.length?srchMiss(s,kD):srchHint(s,kD,s.done)+dl.map(x=>`<li class="qi${kD?' hit':''}"><span class="qn">${esc(x.q)}</span><span class="meta">ช่อง ${x.c} · ${hhmm(x.t)}${x.u?' · '+esc(x.u):''}</span><div class="acts"><button class="mini" data-act="undo" data-q="${esc(x.q)}" title="ยกเลิก คืนเข้าคิวรอ (ต่อท้ายคิว)">↩ คืนคิว</button></div></li>`).join('')+(kD?'':more('d',Math.min(40,s.done.length)));
   document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',+b.dataset.lv===colLv(b.dataset.col)));
   conn();
 }
@@ -669,9 +669,9 @@ document.addEventListener('click',e=>{
     case'recall':if(cur)callQ(cur.q,c);break;
     case'done':if(cur){Store.mutate(s=>{if(s.serving[c]&&s.serving[c].q===cur.q)finish(s,c,'done',t)});toast('✓ คิว '+cur.q+' รับยาแล้ว')}break;
     case'noshow':if(cur){Store.mutate(s=>{if(s.serving[c]&&s.serving[c].q===cur.q)finish(s,c,'missed',t)});toast('✗ คิว '+cur.q+' ไม่มา — แสดงบนจอแล้ว')}break;
-    case'backw':Store.mutate(s=>{s.missed=s.missed.filter(x=>x.q!==q);if(!where(s,q))s.waiting.unshift({q,t})});toast('คืนคิว '+q+' เข้าคิวรอลำดับแรก');break;
+    case'backw':Store.mutate(s=>{s.missed=s.missed.filter(x=>x.q!==q);if(!where(s,q))s.waiting.push({q,t})});toast('คืนคิว '+q+' ต่อท้ายคิวรอ (ลำดับที่ '+(S().waiting.length)+')');break;
     case'delm':Store.mutate(s=>{s.missed=s.missed.filter(x=>x.q!==q)});break;
-    case'undo':Store.mutate(s=>{const n=s.done.length;s.done=s.done.filter(x=>x.q!==q);if(s.done.length<n)s.doneCount=Math.max(0,s.doneCount-1);if(!where(s,q))s.waiting.unshift({q,t})});toast('คืนคิว '+q+' เข้าคิวรอ');break;
+    case'undo':Store.mutate(s=>{const n=s.done.length;s.done=s.done.filter(x=>x.q!==q);if(s.done.length<n)s.doneCount=Math.max(0,s.doneCount-1);if(!where(s,q))s.waiting.push({q,t})});toast('คืนคิว '+q+' ต่อท้ายคิวรอ (ลำดับที่ '+(S().waiting.length)+')');break;
   }
 });
 $('#addForm').addEventListener('submit',e=>{e.preventDefault();addQueues($('#qInput').value);$('#qInput').value='';$('#qInput').focus()});
