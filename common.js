@@ -3,7 +3,7 @@
  */
 (function () {
   /* เวอร์ชันของโค้ดชุดนี้ — ต้องตรงกับ version.json (เปลี่ยนทั้ง 2 ที่ทุกครั้งที่อัปเดต) */
-  const APP_VER = '33';
+  const APP_VER = '34';
   const CFG = Object.assign({ gasUrl: '', pollMs: 2000 }, window.PHARMQ_CONFIG || {});
   const KEY = 'pharmq_state_v2', PING = 'pharmq_display_ping', AUTH = 'pharmq_auth';
   const LIM = { done: 200, missed: 100, calls: 20, waiting: 300 };
@@ -73,7 +73,7 @@
       let done = false; const fin = () => { if (!done) { done = true; clearTimeout(t); res(); } };
       u.onend = fin; u.onerror = fin;
       const t = setTimeout(() => { try { speechSynthesis.cancel(); } catch (e) {} fin(); }, maxMs || 15000);   // เสียงค้าง → ยกเลิก ไม่ให้คิวถัดไปเงียบ
-      speechSynthesis.resume(); speechSynthesis.speak(u);
+      if (speechSynthesis.paused) speechSynthesis.resume(); speechSynthesis.speak(u);   // resume เฉพาะตอนถูกพัก (Edge บางรุ่นเล่นประโยคเดิมซ้ำ)
     });
   }
   let actx;
