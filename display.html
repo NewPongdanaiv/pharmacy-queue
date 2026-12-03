@@ -203,8 +203,8 @@ footer{display:flex;align-items:center;background:var(--foot);border-top:1px sol
   </div>
 </div>
 
-<script src="config.js?v=30"></script>
-<script src="common.js?v=30"></script>
+<script src="config.js?v=31"></script>
+<script src="common.js?v=31"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 <script>
 const {Store,esc,buildText,speak,chime,thaiVoices}=PQ;
@@ -276,7 +276,7 @@ async function play(){
     $('#pop').classList.remove('show');nowPlaying=null;
     await new Promise(r=>setTimeout(r,600));
   }
-  if(g===playGen){playing=false;nowPlaying=null}
+  if(g===playGen){playing=false;nowPlaying=null;prEndAt=Date.now()}
 }
 
 /* ===== คำสั่งรีเฟรชจากหน้าลงข้อมูล (คนละเครื่องได้) =====
@@ -285,7 +285,7 @@ async function play(){
 /* ======================= ประชาสัมพันธ์ =======================
    settings.pr = {on, ids, loop, at} (สั่งจากหน้าจ่ายยา) · แสดงเต็มจอทีละเรื่อง (รูป + ข้อความ + อ่านออกเสียง)
    มีการเรียกคิว → หยุดทันที แล้วกลับมาแสดงต่อเมื่อว่าง 6 วิ (เฉพาะโหมดวน หรือรอบเดียวที่ยังไม่จบ) */
-const prImgCache={};let prSess=null,prList=[],prIdx=0,prRun=0,prPaused=false,prLastAt=null,prTimer=null,prSpeaking=false,prClkT=null;
+const prImgCache={};let prEndAt=0,prSess=null,prList=[],prIdx=0,prRun=0,prPaused=false,prLastAt=null,prTimer=null,prSpeaking=false,prClkT=null;
 function prHide(){$('#prov').hidden=true;clearInterval(prClkT);if(prSpeaking){try{speechSynthesis.cancel()}catch(e){}prSpeaking=false}}
 function prPause(){if(!prSess)return;prPaused=true;prRun++;clearTimeout(prTimer);prHide()}
 async function prFetchList(){const r=await (await fetch(PQ.CFG.gasUrl+'?action=pr&_='+Date.now())).json();return r.ok?r.list:[]}
@@ -297,14 +297,16 @@ async function prSync(st){const pr=st.pr;
   if(pr.at===prLastAt||Store.mode!=='cloud')return;prLastAt=pr.at;
   if(!pr.loop&&pr.until&&Date.now()>pr.until+60000)return;   /* รอบเดียวที่จบไปแล้ว (เช่น เพิ่งรีเฟรชจอ) ไม่ต้องเล่นซ้ำ */
   prSess={...pr};prRun++;clearTimeout(prTimer);prPaused=false;prIdx=0;
-  try{const all=await prFetchList();prList=pr.ids.map(id=>all.find(x=>x.id===id)).filter(Boolean)}catch(e){prList=[]}
-  if(!prList.length||!prSess||prSess.at!==pr.at){prSess=null;return}
-  prList.forEach(prImgUrl);   /* โหลดรูปล่วงหน้า */
+  let list=[];try{const all=await prFetchList();list=pr.ids.map(id=>all.find(x=>x.id===id)).filter(Boolean)}catch(e){}
+  if(!prSess||prSess.at!==pr.at)return;           /* มีคำสั่งใหม่ระหว่างโหลด → ทิ้งอันนี้ */
+  if(!list.length){prSess=null;return}
+  prList=list;(async()=>{for(const it of list)await prImgUrl(it)})();   /* โหลดรูปล่วงหน้าทีละรูป */
   prNext(prRun)}
 async function prNext(run){
   if(run!==prRun||!prSess)return;
   if(playing||queue.length){prPaused=true;return}
-  if(prIdx>=prList.length){if(prSess.loop)prIdx=0;else{prSess=null;prHide();return}}
+  if(prIdx>=prList.length){if(!prSess.loop){prSess=null;prHide();return}
+    prIdx=0;try{const all=await prFetchList();if(run!==prRun)return;const l=prSess.ids.map(id=>all.find(x=>x.id===id)).filter(Boolean);if(l.length)prList=l}catch(e){}}   /* วนรอบใหม่ → ดึงรายการล่าสุด (แอดมินแก้ข้อความ/รูประหว่างวน) */
   const it=prList[prIdx],st=Store.S.settings,url=await prImgUrl(it);if(run!==prRun)return;
   $('#prHosp').textContent=st.hospital||'';$('#prTxt').textContent=it.text||'';
   const img=$('#prImg');if(url){img.src=url}else img.removeAttribute('src');$('#prBody').classList.toggle('noimg',!url);
@@ -316,7 +318,7 @@ async function prNext(run){
   const left=Math.max(1500,ms-(Date.now()-t0));
   prTimer=setTimeout(()=>{if(run!==prRun)return;prIdx++;prNext(run)},left)}
 /* ประกาศเรียกคิวจบ + ว่าง 6 วิ → กลับมาแสดงต่อ (เรื่องที่ถูกขัดจังหวะ เริ่มใหม่) */
-setInterval(()=>{if(prSess&&prPaused&&!playing&&!queue.length&&Date.now()-lastCallAt>6000){prPaused=false;prRun++;prNext(prRun)}},1000);
+setInterval(()=>{if(prSess&&prPaused&&!playing&&!queue.length&&Date.now()-Math.max(lastCallAt,prEndAt)>5000){prPaused=false;prRun++;prNext(prRun)}},1000);
 
 async function softRefresh(){
   note('🔄 กำลังรีเฟรชจอแสดงผล…');
