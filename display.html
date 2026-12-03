@@ -204,8 +204,8 @@ footer{display:flex;align-items:center;background:var(--foot);border-top:1px sol
   </div>
 </div>
 
-<script src="config.js?v=35"></script>
-<script src="common.js?v=35"></script>
+<script src="config.js?v=36"></script>
+<script src="common.js?v=36"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 <script>
 const {Store,esc,buildText,speak,chime,thaiVoices}=PQ;
@@ -257,13 +257,13 @@ function render(s){
   if(lastId===null||maxId<lastId){lastId=maxId}
   else{const nw=s.calls.filter(x=>x.id>lastId).sort((a,b)=>a.id-b.id).slice(-3);   // เน็ตหลุดนาน → ประกาศเฉพาะ 3 คิวล่าสุด
     /* ไม่ประกาศซ้ำ: คิว+ช่องเดียวกันที่กำลังประกาศหรือรอประกาศอยู่แล้ว → ข้าม */
-    nw.forEach(x=>{if(queue.some(y=>y.q===x.q&&y.c===x.c)||(nowPlaying&&nowPlaying.q===x.q&&nowPlaying.c===x.c))return;queue.push(x)});lastId=maxId;play()}
+    let add=0;nw.forEach(x=>{if(queue.some(y=>y.q===x.q&&y.c===x.c)||(nowPlaying&&nowPlaying.q===x.q&&nowPlaying.c===x.c))return;queue.push(x);add++});lastId=maxId;if(add)play()}   /* เรียก play เฉพาะมีคิวใหม่จริง (เดิมเรียกทุกครั้งที่ข้อมูลเปลี่ยน → ประชาสัมพันธ์ถูกขัดแล้วอ่านซ้ำ) */
   net();
 }
 function net(){const el=$('#stNet');if(Store.mode==='local'){el.textContent='💻 เครื่องเดียว';el.className=''}else{el.textContent=Store.online?'☁️ ออนไลน์':'⚠️ ขาดการเชื่อมต่อ';el.className=Store.online?'':'off'}}
 
 async function play(){
-  if(playing)return;playing=true;const g=++playGen;
+  if(playing||!queue.length)return;playing=true;const g=++playGen;
   prPause();   /* มีการเรียกคิว → หยุดประชาสัมพันธ์ไว้ก่อน เรียกคิวมาก่อนเสมอ */
   while(queue.length&&g===playGen){
     const x=queue.shift(),s=Store.S.settings;nowPlaying=x;lastCallAt=Date.now();
@@ -315,9 +315,9 @@ async function prNext(run){
   $('#prov').hidden=false;const ck=()=>{const d=new Date();$('#prClk').textContent=PQ.pad(d.getHours())+':'+PQ.pad(d.getMinutes())};ck();clearInterval(prClkT);prClkT=setInterval(ck,10000);
   const ms=Math.max(5,+it.dur||15)*1000,bar=$('#prProg');bar.style.transition='none';bar.style.width='0';void bar.offsetWidth;bar.style.transition='width '+ms+'ms linear';bar.style.width='100%';
   const t0=Date.now();
-  if(it.speak&&it.text&&audioOn){prSpeaking=true;await new Promise(r=>setTimeout(r,500));if(run!==prRun)return;const say=tx.split('\n').map(x=>x.trim().replace(/^(\d+)\s*[.)]\s*/,'ข้อ $1 ').replace(/^[-•*●▪✓✔]+\s*/,'')).filter(Boolean).map(x=>/[.!?,:;…ฯ]$/.test(x)?x:x+(/\d$/.test(x)?' ,':'.')).join(' ');   /* ปิดท้ายแต่ละบรรทัดด้วยเครื่องหมายจบประโยค → เสียงหยุดเว้นจังหวะเองในประโยคเดียว */
-    try{speechSynthesis.cancel()}catch(e){}await new Promise(r=>setTimeout(r,120));if(run!==prRun)return;   /* ล้างเสียงค้างในคิวก่อน (ตอนนี้ไม่มีการเรียกคิว) */
-    await PQ.speak(say,st,90000);if(run!==prRun)return;   /* อ่านรวดเดียวทั้งข้อความ ไม่เว้นช่วงนานระหว่างบรรทัด */prSpeaking=false;if(run!==prRun)return}
+  if(it.speak&&it.text&&audioOn){prSpeaking=true;await new Promise(r=>setTimeout(r,500));if(run!==prRun)return;const lines=tx.split('\n').map(x=>x.trim().replace(/^(\d+)\s*[.)]\s*/,'ข้อ $1 ').replace(/^[-•*●▪✓✔]+\s*/,'')).filter(Boolean);
+    try{speechSynthesis.cancel()}catch(e){}await new Promise(r=>setTimeout(r,120));if(run!==prRun)return;   /* ล้างเสียงค้างในคิวก่อน */
+    for(let k=0;k<lines.length;k++){await PQ.speak(lines[k],st,60000);if(run!==prRun)return;if(k<lines.length-1){await new Promise(r=>setTimeout(r,500));if(run!==prRun)return}}   /* อ่านทีละบรรทัด เว้นจังหวะ */prSpeaking=false;if(run!==prRun)return}
   const left=Math.max(1500,ms-(Date.now()-t0));
   prTimer=setTimeout(()=>{if(run!==prRun)return;prIdx++;prNext(run)},left)}
 /* ประกาศเรียกคิวจบ + ว่าง 6 วิ → กลับมาแสดงต่อ (เรื่องที่ถูกขัดจังหวะ เริ่มใหม่) */
