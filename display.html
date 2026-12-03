@@ -204,8 +204,8 @@ footer{display:flex;align-items:center;background:var(--foot);border-top:1px sol
   </div>
 </div>
 
-<script src="config.js?v=36"></script>
-<script src="common.js?v=36"></script>
+<script src="config.js?v=37"></script>
+<script src="common.js?v=37"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 <script>
 const {Store,esc,buildText,speak,chime,thaiVoices}=PQ;
@@ -285,21 +285,22 @@ async function play(){
    hard = โหลดหน้าใหม่ทั้งหมด (ถ้าทีวีไม่ได้ตั้งเปิดเสียงอัตโนมัติ ต้องแตะจอ 1 ครั้ง) */
 /* ======================= ประชาสัมพันธ์ =======================
    settings.pr = {on, ids, loop, at} (สั่งจากหน้าจ่ายยา) · แสดงเต็มจอทีละเรื่อง (รูป + ข้อความ + อ่านออกเสียง)
-   มีการเรียกคิว → หยุดทันที แล้วกลับมาแสดงต่อเมื่อว่าง 6 วิ (เฉพาะโหมดวน หรือรอบเดียวที่ยังไม่จบ) */
+   มีการเรียกคิว → หยุดทันที แล้วกลับมาแสดงต่อเมื่อประกาศจบแล้ว 5 วิ (เฉพาะโหมดวน หรือรอบเดียวที่ยังไม่จบ) */
 const prImgCache={};let prEndAt=0,prSess=null,prList=[],prIdx=0,prRun=0,prPaused=false,prLastAt=null,prTimer=null,prSpeaking=false,prClkT=null;
 function prHide(){$('#prov').hidden=true;clearInterval(prClkT);if(prSpeaking){try{speechSynthesis.cancel()}catch(e){}prSpeaking=false}}
 function prPause(){if(!prSess)return;prPaused=true;prRun++;clearTimeout(prTimer);prHide()}
 async function prFetchList(){const r=await (await fetch(PQ.CFG.gasUrl+'?action=pr&_='+Date.now())).json();return r.ok?r.list:[]}
 async function prImgUrl(it){const k=it.id+':'+it.rev;if(k in prImgCache)return prImgCache[k];
   if(!it.img)return prImgCache[k]=it.imgUrl||'';
-  try{const r=await (await fetch(PQ.CFG.gasUrl+'?action=img&id='+encodeURIComponent(it.id)+'&r='+it.rev)).json();return prImgCache[k]=r.data||r.url||''}catch(e){return ''}}
+  try{const r=await (await fetch(PQ.CFG.gasUrl+'?action=img&id='+encodeURIComponent(it.id)+'&r='+it.rev)).json();if(!r.ok)return '';return prImgCache[k]=r.data||r.url||''}catch(e){return ''}}   /* โหลดไม่ได้ → ไม่จำ รอบหน้าลองใหม่ */
 async function prSync(st){const pr=st.pr;
   if(!pr||!pr.on){if(prSess){prSess=null;clearTimeout(prTimer);prRun++;prHide()}prLastAt=pr?pr.at:prLastAt;return}
   if(pr.at===prLastAt||Store.mode!=='cloud')return;prLastAt=pr.at;
   if(!pr.loop&&pr.until&&Date.now()>pr.until+60000)return;   /* รอบเดียวที่จบไปแล้ว (เช่น เพิ่งรีเฟรชจอ) ไม่ต้องเล่นซ้ำ */
   prSess={...pr};prRun++;clearTimeout(prTimer);prPaused=false;prIdx=0;
-  let list=[];try{const all=await prFetchList();list=pr.ids.map(id=>all.find(x=>x.id===id)).filter(Boolean)}catch(e){}
+  let list=[],fail=false;try{const all=await prFetchList();list=pr.ids.map(id=>all.find(x=>x.id===id)).filter(Boolean)}catch(e){fail=true}
   if(!prSess||prSess.at!==pr.at)return;           /* มีคำสั่งใหม่ระหว่างโหลด → ทิ้งอันนี้ */
+  if(fail){prSess=null;setTimeout(()=>{if(prLastAt===pr.at){prLastAt=null;prSync(Store.S.settings)}},5000);return}   /* เน็ตสะดุด → ลองใหม่ใน 5 วิ */
   if(!list.length){prSess=null;return}
   prList=list;(async()=>{for(const it of list)await prImgUrl(it)})();   /* โหลดรูปล่วงหน้าทีละรูป */
   prNext(prRun)}
@@ -355,7 +356,7 @@ let lastCallAt=0;
 PQ.watchUpdate(nv=>{
   /* โหลดใหม่ไปแล้วรอบหนึ่งแต่ยังได้โค้ดเก่า (GitHub ยังอัปเดตไม่ทั่ว) → ไม่วนโหลดซ้ำ แสดงป้ายแทน */
   if(!AUTOSTART||PQ.ss('pharmq_upd_try')===nv){$('#updTV').hidden=false;return}
-  const tryReload=()=>{if(!playing&&!queue.length&&Date.now()-lastCallAt>30000){PQ.ss('pharmq_upd_try',nv);note('🆕 กำลังอัปเดตระบบ…');setTimeout(()=>location.reload(),1500)}else setTimeout(tryReload,5000)};
+  const tryReload=()=>{if(!playing&&!queue.length&&!prSpeaking&&Date.now()-lastCallAt>30000){PQ.ss('pharmq_upd_try',nv);note('🆕 กำลังอัปเดตระบบ…');setTimeout(()=>location.reload(),1500)}else setTimeout(tryReload,5000)};
   tryReload();
 });
 if(TVMODE)$('#startH').innerHTML='กด <span style="background:#fbbf24;color:#3b2a00;border-radius:.6vw;padding:0 1vw">Enter</span> ที่คีย์บอร์ด 1 ครั้ง<br><small style="font-size:.6em;opacity:.85">(หรือคลิกที่จอนี้) เพื่อเปิดเสียงและแสดงเต็มจอ</small>';
