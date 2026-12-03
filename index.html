@@ -72,7 +72,7 @@ main.grid{display:grid;grid-template-columns:minmax(330px,390px) 1fr;gap:18px;pa
 .pri-it.sel{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-l)}
 .pri-it input{width:20px;height:20px;accent-color:var(--pri)}
 .pri-th{width:132px;height:74px;border-radius:10px;background:#eef2f4 center/cover no-repeat;display:grid;place-items:center;color:var(--muted);font-size:12px}
-.pri-tx b{display:block;font:600 15px Prompt}.pri-tx span{display:block;font-size:12.5px;color:var(--muted);line-height:1.4;max-height:3.6em;overflow:hidden}
+.pri-tx b{display:block;font:600 15px Prompt}.pri-tx span{display:block;white-space:pre-line;font-size:12.5px;color:var(--muted);line-height:1.4;max-height:3.6em;overflow:hidden}
 .pri-tx small{color:var(--muted);font-size:11.5px}
 .pri-ac{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .pradm{display:flex;align-items:center;gap:10px;margin-top:12px}.pradm small{color:var(--muted)}
@@ -442,7 +442,7 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
           <button type="button" class="btn" id="prRmPic" style="margin-top:6px">ลบรูป</button></div>
         <div class="fgrid" style="grid-template-columns:1fr">
           <label>หัวข้อ<input name="title" maxlength="80" required placeholder="เช่น ขั้นตอนการรับยา"></label>
-          <label>ข้อความบนจอ (และที่อ่านออกเสียง)<textarea name="text" rows="4" maxlength="700" placeholder="เช่น กรุณาเก็บเลขคิวส่วนท้ายไว้ และรอรับยาตามลำดับ"></textarea></label>
+          <label>ข้อความบนจอ (และที่อ่านออกเสียง)<textarea name="text" rows="6" maxlength="700" placeholder="กด Enter เพื่อขึ้นบรรทัดใหม่ เช่น&#10;1. เปิดบัตรที่ห้องบัตร&#10;2. ดึงเลขคิวส่วนท้ายเก็บไว้&#10;3. รอรับยาตามลำดับ"></textarea></label>
           <label class="chk"><input type="checkbox" name="speak" checked> 🔊 อ่านข้อความออกเสียง</label>
           <label>แสดงนาน (วินาที)<input type="number" name="dur" min="5" max="180" value="15"></label>
         </div>
@@ -482,9 +482,9 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
     <div class="dlg-f"><span></span><button type="button" class="btn pri" onclick="document.getElementById('dlgInst').close()">เข้าใจแล้ว</button></div>
   </div>
 </dialog>
-<script src="config.js?v=32"></script>
-<script src="common.js?v=32"></script>
-<script src="install.js?v=32"></script>
+<script src="config.js?v=33"></script>
+<script src="common.js?v=33"></script>
+<script src="install.js?v=33"></script>
 <script>
 const {Store,esc,hhmm,today,fresh,DEF_SET,ls,ss,api,auth,setAuth,buildText,speak,voices}=PQ;
 const $=s=>document.querySelector(s);
