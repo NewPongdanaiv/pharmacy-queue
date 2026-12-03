@@ -61,7 +61,15 @@ main.grid{display:grid;grid-template-columns:minmax(330px,390px) 1fr;gap:18px;pa
 .tvb-ic{font-size:30px}.tvb-tx{display:flex;flex-direction:column;line-height:1.3}.tvb-tx b{font:700 19px Prompt}.tvb-tx span{font-size:13.5px}
 #tvBanGo{background:#3b2a00;color:#fff;border-color:#3b2a00;font-weight:600}
 .tvb-x{border:0;background:none;font-size:16px;cursor:pointer;color:#3b2a00;opacity:.6;padding:4px}
-#dlgPR{width:min(900px,96vw);overflow-x:hidden}.prw{padding:22px;box-sizing:border-box;width:100%}.pri-tx{min-width:0}
+#dlgPR{width:min(900px,96vw);overflow-x:hidden}
+.propt{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;margin:4px 0 12px;padding:10px 14px;border:1px solid var(--line,#dfe7ea);border-radius:12px;background:rgba(127,127,127,.06)}
+.propt small{flex-basis:100%;opacity:.7}
+.psw{display:inline-flex;align-items:center;gap:9px;cursor:pointer;font-weight:600;user-select:none}
+.psw input{position:absolute;opacity:0;pointer-events:none}
+.psw i{width:42px;height:24px;border-radius:12px;background:#b9c4c8;position:relative;transition:.2s;flex:none}
+.psw i::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.psw input:checked+i{background:#0e9f8e}.psw input:checked+i::after{left:21px}
+.psw input:focus-visible+i{outline:2px solid #0e9f8e;outline-offset:2px}.prw{padding:22px;box-sizing:border-box;width:100%}.pri-tx{min-width:0}
 @media(max-width:640px){.pri-it{grid-template-columns:auto 90px 1fr}.pri-th{width:90px;height:56px}.pri-ac{grid-column:1/-1}}
 .prhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.prhead h2{margin:0}
 .prst{font:600 13px Prompt;border-radius:999px;padding:3px 12px;background:#eef2f4;color:var(--muted)}.prst.on{background:var(--amber-l);color:#92400e}
@@ -427,6 +435,7 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
   <div class="prw">
     <div class="prhead"><h2>📢 ประชาสัมพันธ์ขึ้นจอทีวี</h2><span class="prst" id="prState"></span></div>
     <p class="prhint">เลือกเรื่องที่จะแสดง (ติ๊ก ✓) แล้วกดแสดง · ระหว่างแสดง ถ้ามีการเรียกคิว จอทีวีจะหยุดให้ประกาศเรียกคิวก่อนเสมอ</p>
+    <div class="propt"><label class="psw"><input type="checkbox" id="prOptSpeak"><i></i>🔊 อ่านออกเสียง</label><label class="psw"><input type="checkbox" id="prOptText"><i></i>📝 แสดงข้อความบนจอ</label><small id="prOptHint"></small></div>
     <div class="prctl">
       <button type="button" class="btn pri" id="prOnce">▶ แสดงที่เลือก 1 รอบ</button>
       <button type="button" class="btn" id="prLoop">🔁 วนต่อเนื่อง</button>
@@ -482,9 +491,9 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
     <div class="dlg-f"><span></span><button type="button" class="btn pri" onclick="document.getElementById('dlgInst').close()">เข้าใจแล้ว</button></div>
   </div>
 </dialog>
-<script src="config.js?v=37"></script>
-<script src="common.js?v=37"></script>
-<script src="install.js?v=37"></script>
+<script src="config.js?v=38"></script>
+<script src="common.js?v=38"></script>
+<script src="install.js?v=38"></script>
 <script>
 const {Store,esc,hhmm,today,fresh,DEF_SET,ls,ss,api,auth,setAuth,buildText,speak,voices}=PQ;
 const $=s=>document.querySelector(s);
@@ -798,9 +807,15 @@ async function prLoad(){if(Store.mode!=='cloud'){$('#prList').innerHTML='<div cl
     if(!r.ok||!Array.isArray(r.list))throw new Error();prItems=r.list;prRenderList()}
   catch(e){$('#prList').innerHTML='<div class="empty">⚠️ Apps Script ยังเป็นเวอร์ชันเก่า (ยังไม่มีระบบประชาสัมพันธ์)<br>วาง Code.gs ใหม่ → Save → รัน setupPR → Deploy › Manage deployments › ✏️ › Version: New version › Deploy</div>';$('#prAdm').hidden=true}}
 $('#btnPR').onclick=()=>{$('#prForm').hidden=true;$('#dlgPR').showModal();prLoad()};
+/* ตัวเลือกก่อนกดแสดง: อ่านออกเสียง / แสดงข้อความ (จำไว้ต่อเครื่อง) */
+const PROPT='pharmq_pr_opt',prOpt=()=>{try{return Object.assign({speak:true,text:true},JSON.parse(ls(PROPT)||'{}'))}catch(e){return {speak:true,text:true}}};
+function prOptUI(){const o=prOpt();$('#prOptSpeak').checked=o.speak;$('#prOptText').checked=o.text;
+  $('#prOptHint').textContent=(o.text?'':'ไม่แสดงข้อความ → รูปขึ้นเต็มจอ (เรื่องที่ไม่มีรูปจะยังแสดงข้อความ) · ')+(o.speak?'อ่านเฉพาะเรื่องที่ตั้งให้อ่านออกเสียง':'ไม่อ่านออกเสียงทุกเรื่อง')}
+['#prOptSpeak','#prOptText'].forEach(id=>$(id).onchange=()=>{ls(PROPT,JSON.stringify({speak:$('#prOptSpeak').checked,text:$('#prOptText').checked}));prOptUI()});
+prOptUI();
 function prStart(ids,loop){if(blocked())return;if(!ids.length)return toast('ยังไม่ได้เลือกเรื่องที่จะแสดง',true);
-  const items=prItems.filter(x=>ids.includes(x.id)),total=items.reduce((a,x)=>a+Math.max(+x.dur||15,x.speak?(x.text||'').length/7+3:0),0)*1000+10000;   /* เผื่อเวลาอ่านออกเสียง */
-  Store.mutate(s=>{s.settings.pr={on:true,ids,loop:!!loop,at:Date.now()+'-'+Math.random().toString(36).slice(2,6),until:loop?0:Date.now()+total}});
+  const o=prOpt(),items=prItems.filter(x=>ids.includes(x.id)),total=items.reduce((a,x)=>a+Math.max(+x.dur||15,o.speak&&x.speak?(x.text||'').length/7+3:0),0)*1000+10000;   /* เผื่อเวลาอ่านออกเสียง */
+  Store.mutate(s=>{s.settings.pr={on:true,ids,loop:!!loop,speak:o.speak,text:o.text,at:Date.now()+'-'+Math.random().toString(36).slice(2,6),until:loop?0:Date.now()+total}});
   toast(loop?'🔁 เริ่มวนประชาสัมพันธ์บนทีวีแล้ว':'▶ แสดงประชาสัมพันธ์บนทีวีแล้ว ('+items.length+' เรื่อง)');setTimeout(prRenderState,50)}
 function prStopNow(){if(blocked())return;Store.mutate(s=>{s.settings.pr={on:false,at:Date.now()+'-stop'}});toast('⏹ หยุดประชาสัมพันธ์แล้ว');setTimeout(prRenderState,50)}
 $('#prOnce').onclick=()=>prStart(prSelected(),false);

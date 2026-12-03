@@ -126,6 +126,7 @@ footer{display:flex;align-items:center;background:var(--foot);border-top:1px sol
 .prtxt{max-width:92vw;text-align:center;font-size:clamp(20px,2.4vw,48px);font-weight:600;line-height:1.45;background:var(--panel);border:1px solid var(--line);border-radius:1.2vw;padding:1.4vh 2.4vw;box-shadow:0 10px 30px var(--shadow)}
 .prtxt:empty{display:none}
 .prtxt{white-space:pre-line}.prtxt.multi{text-align:left;line-height:1.6}
+#prov.full .prtop,#prov.full .prdots{display:none}#prov.full .prbody{padding:1vh 1vw}#prov.full .prbody img{border-radius:.6vw;box-shadow:none;width:100%;height:100%}
 .prbody.noimg .prtxt{font-size:clamp(28px,3.8vw,80px);padding:4vh 4vw}
 .prdots{display:flex;justify-content:center;gap:.6vw;padding:0 0 1.2vh}.prdots i{width:.8vw;height:.8vw;min-width:8px;min-height:8px;border-radius:50%;background:var(--dim)}.prdots i.on{background:var(--teal)}
 .prbar{height:.6vh;min-height:4px;background:var(--bar)}.prbar i{display:block;height:100%;width:0;background:var(--teal);transition:width linear}
@@ -204,8 +205,8 @@ footer{display:flex;align-items:center;background:var(--foot);border-top:1px sol
   </div>
 </div>
 
-<script src="config.js?v=37"></script>
-<script src="common.js?v=37"></script>
+<script src="config.js?v=38"></script>
+<script src="common.js?v=38"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 <script>
 const {Store,esc,buildText,speak,chime,thaiVoices}=PQ;
@@ -310,13 +311,14 @@ async function prNext(run){
   if(prIdx>=prList.length){if(!prSess.loop){prSess=null;prHide();return}
     prIdx=0;try{const all=await prFetchList();if(run!==prRun)return;const l=prSess.ids.map(id=>all.find(x=>x.id===id)).filter(Boolean);if(l.length)prList=l}catch(e){}}   /* วนรอบใหม่ → ดึงรายการล่าสุด (แอดมินแก้ข้อความ/รูประหว่างวน) */
   const it=prList[prIdx],st=Store.S.settings,url=await prImgUrl(it);if(run!==prRun)return;
-  $('#prHosp').textContent=st.hospital||'';const tx=(it.text||'').replace(/\r/g,'').replace(/\n{3,}/g,'\n\n');$('#prTxt').textContent=tx;$('#prTxt').classList.toggle('multi',tx.includes('\n'));
-  const img=$('#prImg');if(url){img.src=url}else img.removeAttribute('src');$('#prBody').classList.toggle('noimg',!url);
+  $('#prHosp').textContent=st.hospital||'';const tx=(it.text||'').replace(/\r/g,'').replace(/\n{3,}/g,'\n\n');const showTx=!url||prSess.text!==false;   /* ไม่แสดงข้อความ → รูปเต็มจอ (ไม่มีรูปก็ยังแสดงข้อความ) */
+  $('#prTxt').textContent=showTx?tx:'';$('#prTxt').classList.toggle('multi',tx.includes('\n'));
+  const img=$('#prImg');if(url){img.src=url}else img.removeAttribute('src');$('#prBody').classList.toggle('noimg',!url);$('#prov').classList.toggle('full',!showTx);
   $('#prDots').innerHTML=prList.length>1?prList.map((x,i)=>`<i class="${i===prIdx?'on':''}"></i>`).join(''):'';
   $('#prov').hidden=false;const ck=()=>{const d=new Date();$('#prClk').textContent=PQ.pad(d.getHours())+':'+PQ.pad(d.getMinutes())};ck();clearInterval(prClkT);prClkT=setInterval(ck,10000);
   const ms=Math.max(5,+it.dur||15)*1000,bar=$('#prProg');bar.style.transition='none';bar.style.width='0';void bar.offsetWidth;bar.style.transition='width '+ms+'ms linear';bar.style.width='100%';
   const t0=Date.now();
-  if(it.speak&&it.text&&audioOn){prSpeaking=true;await new Promise(r=>setTimeout(r,500));if(run!==prRun)return;const lines=tx.split('\n').map(x=>x.trim().replace(/^(\d+)\s*[.)]\s*/,'ข้อ $1 ').replace(/^[-•*●▪✓✔]+\s*/,'')).filter(Boolean);
+  if(it.speak&&prSess.speak!==false&&it.text&&audioOn){prSpeaking=true;await new Promise(r=>setTimeout(r,500));if(run!==prRun)return;const lines=tx.split('\n').map(x=>x.trim().replace(/^(\d+)\s*[.)]\s*/,'ข้อ $1 ').replace(/^[-•*●▪✓✔]+\s*/,'')).filter(Boolean);
     try{speechSynthesis.cancel()}catch(e){}await new Promise(r=>setTimeout(r,120));if(run!==prRun)return;   /* ล้างเสียงค้างในคิวก่อน */
     for(let k=0;k<lines.length;k++){await PQ.speak(lines[k],st,60000);if(run!==prRun)return;if(k<lines.length-1){await new Promise(r=>setTimeout(r,500));if(run!==prRun)return}}   /* อ่านทีละบรรทัด เว้นจังหวะ */prSpeaking=false;if(run!==prRun)return}
   const left=Math.max(1500,ms-(Date.now()-t0));
