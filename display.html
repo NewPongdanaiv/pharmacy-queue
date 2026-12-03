@@ -205,8 +205,8 @@ footer{display:flex;align-items:center;background:var(--foot);border-top:1px sol
   </div>
 </div>
 
-<script src="config.js?v=38"></script>
-<script src="common.js?v=38"></script>
+<script src="config.js?v=39"></script>
+<script src="common.js?v=39"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 <script>
 const {Store,esc,buildText,speak,chime,thaiVoices}=PQ;
@@ -318,7 +318,7 @@ async function prNext(run){
   $('#prov').hidden=false;const ck=()=>{const d=new Date();$('#prClk').textContent=PQ.pad(d.getHours())+':'+PQ.pad(d.getMinutes())};ck();clearInterval(prClkT);prClkT=setInterval(ck,10000);
   const ms=Math.max(5,+it.dur||15)*1000,bar=$('#prProg');bar.style.transition='none';bar.style.width='0';void bar.offsetWidth;bar.style.transition='width '+ms+'ms linear';bar.style.width='100%';
   const t0=Date.now();
-  if(it.speak&&prSess.speak!==false&&it.text&&audioOn){prSpeaking=true;await new Promise(r=>setTimeout(r,500));if(run!==prRun)return;const lines=tx.split('\n').map(x=>x.trim().replace(/^(\d+)\s*[.)]\s*/,'ข้อ $1 ').replace(/^[-•*●▪✓✔]+\s*/,'')).filter(Boolean);
+  if(it.speak&&prSess.speak!==false&&it.text&&audioOn){prSpeaking=true;await new Promise(r=>setTimeout(r,500));if(run!==prRun)return;const lines=tx.split('\n').map(x=>x.trim().replace(/^(\d+)\s*[.)]\s*/,'ข้อ $1 ').replace(/^[-•*●▪✓✔]+\s*/,'').replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu,'').replace(/https?:\/\/\S+/g,'').trim()).filter(Boolean);   /* ไม่อ่านอีโมจิ/ลิงก์ */
     try{speechSynthesis.cancel()}catch(e){}await new Promise(r=>setTimeout(r,120));if(run!==prRun)return;   /* ล้างเสียงค้างในคิวก่อน */
     for(let k=0;k<lines.length;k++){await PQ.speak(lines[k],st,60000);if(run!==prRun)return;if(k<lines.length-1){await new Promise(r=>setTimeout(r,500));if(run!==prRun)return}}   /* อ่านทีละบรรทัด เว้นจังหวะ */prSpeaking=false;if(run!==prRun)return}
   const left=Math.max(1500,ms-(Date.now()-t0));
