@@ -482,9 +482,9 @@ kbd{font:600 11px Prompt;background:#fff;border:1px solid var(--line);border-bot
     <div class="dlg-f"><span></span><button type="button" class="btn pri" onclick="document.getElementById('dlgInst').close()">เข้าใจแล้ว</button></div>
   </div>
 </dialog>
-<script src="config.js?v=31"></script>
-<script src="common.js?v=31"></script>
-<script src="install.js?v=31"></script>
+<script src="config.js?v=32"></script>
+<script src="common.js?v=32"></script>
+<script src="install.js?v=32"></script>
 <script>
 const {Store,esc,hhmm,today,fresh,DEF_SET,ls,ss,api,auth,setAuth,buildText,speak,voices}=PQ;
 const $=s=>document.querySelector(s);
@@ -796,7 +796,7 @@ function prRenderState(){const pr=S().settings.pr,on=!!(pr&&pr.on&&(!pr.until||D
 async function prLoad(){if(Store.mode!=='cloud'){$('#prList').innerHTML='<div class="empty">ต้องใช้โหมดออนไลน์ (Apps Script)</div>';return}
   try{const r=await (await fetch(PQ.CFG.gasUrl+'?action=pr&_='+Date.now())).json();
     if(!r.ok||!Array.isArray(r.list))throw new Error();prItems=r.list;prRenderList()}
-  catch(e){$('#prList').innerHTML='<div class="empty">โหลดรายการไม่ได้ — ตรวจว่าอัปเดต Apps Script (เวอร์ชันประชาสัมพันธ์) และรัน setupPR แล้ว</div>'}}
+  catch(e){$('#prList').innerHTML='<div class="empty">⚠️ Apps Script ยังเป็นเวอร์ชันเก่า (ยังไม่มีระบบประชาสัมพันธ์)<br>วาง Code.gs ใหม่ → Save → รัน setupPR → Deploy › Manage deployments › ✏️ › Version: New version › Deploy</div>';$('#prAdm').hidden=true}}
 $('#btnPR').onclick=()=>{$('#prForm').hidden=true;$('#dlgPR').showModal();prLoad()};
 function prStart(ids,loop){if(blocked())return;if(!ids.length)return toast('ยังไม่ได้เลือกเรื่องที่จะแสดง',true);
   const items=prItems.filter(x=>ids.includes(x.id)),total=items.reduce((a,x)=>a+Math.max(+x.dur||15,x.speak?(x.text||'').length/7+3:0),0)*1000+10000;   /* เผื่อเวลาอ่านออกเสียง */
@@ -814,6 +814,7 @@ $('#prList').addEventListener('click',async e=>{const t=e.target;
   if(t.dataset.predit){prOpenForm(prItems.find(x=>x.id===t.dataset.predit));return}});
 async function prApi(action,body){$('#prErr').textContent='';let r;try{r=await api(action,body)}catch(e){r={error:e.message||'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้'}}
   if(r.error==='unauthorized'){PQ.onError('unauthorized');return null}
+  if(r.error==='ไม่รู้จักคำสั่ง')r.error='Apps Script ยังเป็นเวอร์ชันเก่า — วาง Code.gs ใหม่ → รัน setupPR → Deploy › Manage deployments › ✏️ › New version';
   if(!r.ok){$('#prErr').textContent=r.error||'ไม่สำเร็จ';toast(r.error||'ไม่สำเร็จ',true);return null}
   if(r.list){prItems=r.list;prRenderList()}return r}
 const PF2=$('#prForm');
