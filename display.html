@@ -113,6 +113,21 @@ footer{display:flex;align-items:center;background:var(--foot);border-top:1px sol
 #dnote{position:fixed;left:50%;top:2vh;transform:translate(-50%,-200%);opacity:0;visibility:hidden;z-index:50;background:rgba(0,0,0,.7);color:#fff;font:600 clamp(14px,1.4vw,26px) Prompt;padding:1vh 2vw;border-radius:999px;transition:transform .35s,opacity .35s,visibility .35s}
 #dnote.show{transform:translate(-50%,0);opacity:1;visibility:visible}
 #dnote:empty{display:none}
+/* ===== ประชาสัมพันธ์ (เต็มจอ) ===== */
+#prov{position:fixed;inset:0;z-index:35;display:flex;flex-direction:column;background:radial-gradient(1200px 600px at 50% 0%,rgba(var(--acc),.18),transparent 70%),var(--bg);color:var(--ink);animation:prin .5s ease-out}
+#prov[hidden]{display:none}
+@keyframes prin{from{opacity:0}}
+.prtop{display:flex;align-items:center;gap:1vw;padding:1.4vh 2vw;border-bottom:1px solid var(--line);font-size:clamp(14px,1.4vw,28px)}
+.prtop img{width:3.2vw;min-width:36px;border-radius:.8vw}.prtop span{color:var(--muted)}.prtop b{margin-left:1vw;color:var(--teal)}
+.prclk{margin-left:auto;font-weight:700;color:var(--ink)!important;font-variant-numeric:tabular-nums}
+.prbody{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;padding:2vh 3vw}
+.prbody img{flex:1;min-height:0;max-width:100%;object-fit:contain;border-radius:1.2vw;box-shadow:0 20px 60px var(--shadow);animation:prin .6s ease-out}
+.prbody img:not([src]){display:none}
+.prtxt{max-width:92vw;text-align:center;font-size:clamp(20px,2.4vw,48px);font-weight:600;line-height:1.45;background:var(--panel);border:1px solid var(--line);border-radius:1.2vw;padding:1.4vh 2.4vw;box-shadow:0 10px 30px var(--shadow)}
+.prtxt:empty{display:none}
+.prbody.noimg .prtxt{font-size:clamp(28px,3.8vw,80px);padding:4vh 4vw}
+.prdots{display:flex;justify-content:center;gap:.6vw;padding:0 0 1.2vh}.prdots i{width:.8vw;height:.8vw;min-width:8px;min-height:8px;border-radius:50%;background:var(--dim)}.prdots i.on{background:var(--teal)}
+.prbar{height:.6vh;min-height:4px;background:var(--bar)}.prbar i{display:block;height:100%;width:0;background:var(--teal);transition:width linear}
 /* start overlay */
 #start{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:radial-gradient(900px 500px at 50% 30%,var(--start1),var(--start2));color:#fff;cursor:pointer;text-align:center;padding:16px}
 #start.hide{display:none}
@@ -171,6 +186,12 @@ footer{display:flex;align-items:center;background:var(--foot);border-top:1px sol
 <div class="status"><span id="stNet"></span><button id="btnFs">⛶ เต็มจอ</button><button id="btnTest">🔊 ทดสอบ</button></div>
 
 <div id="dnote"></div>
+<div id="prov" hidden>
+  <div class="prtop"><img src="icons/icon-192.png?v=2" alt=""><span id="prHosp"></span><b>📢 ประชาสัมพันธ์</b><span class="prclk" id="prClk"></span></div>
+  <div class="prbody" id="prBody"><img id="prImg" alt=""><div class="prtxt" id="prTxt"></div></div>
+  <div class="prdots" id="prDots"></div>
+  <div class="prbar"><i id="prProg"></i></div>
+</div>
 <div id="pop"><div class="pop-card"><div class="t1">ขอเชิญหมายเลข</div><div class="t2" id="popNum">15</div><div class="t3" id="popCtr">รับยาช่อง 1</div></div></div>
 
 <div id="start">
@@ -182,8 +203,8 @@ footer{display:flex;align-items:center;background:var(--foot);border-top:1px sol
   </div>
 </div>
 
-<script src="config.js?v=29"></script>
-<script src="common.js?v=29"></script>
+<script src="config.js?v=30"></script>
+<script src="common.js?v=30"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 <script>
 const {Store,esc,buildText,speak,chime,thaiVoices}=PQ;
@@ -230,6 +251,7 @@ function render(s){
   /* ยังไม่ได้ข้อมูลจริงจากเซิร์ฟเวอร์ → ยังไม่ตั้งจุดอ้างอิง (กันประกาศคิวเก่าย้อนหลังทั้งหมด) */
   if(Store.mode==='cloud'&&!Store.inited){net();return}
   handleCmd(st);
+  prSync(st);
   const maxId=s.calls.reduce((a,x)=>Math.max(a,x.id),0);
   if(lastId===null||maxId<lastId){lastId=maxId}
   else{const nw=s.calls.filter(x=>x.id>lastId).sort((a,b)=>a.id-b.id).slice(-3);   // เน็ตหลุดนาน → ประกาศเฉพาะ 3 คิวล่าสุด
@@ -241,6 +263,7 @@ function net(){const el=$('#stNet');if(Store.mode==='local'){el.textContent='�
 
 async function play(){
   if(playing)return;playing=true;const g=++playGen;
+  prPause();   /* มีการเรียกคิว → หยุดประชาสัมพันธ์ไว้ก่อน เรียกคิวมาก่อนเสมอ */
   while(queue.length&&g===playGen){
     const x=queue.shift(),s=Store.S.settings;nowPlaying=x;lastCallAt=Date.now();
     $('#popNum').textContent=x.q;$('#popCtr').textContent='รับยาช่อง '+x.c;$('#pop').classList.add('show');
@@ -259,9 +282,45 @@ async function play(){
 /* ===== คำสั่งรีเฟรชจากหน้าลงข้อมูล (คนละเครื่องได้) =====
    soft = ดึงข้อมูลใหม่ + รีเซ็ตเสียง/หน้าจอ โดยไม่โหลดหน้า (เสียงยังใช้ได้ ไม่ต้องแตะจอ)
    hard = โหลดหน้าใหม่ทั้งหมด (ถ้าทีวีไม่ได้ตั้งเปิดเสียงอัตโนมัติ ต้องแตะจอ 1 ครั้ง) */
+/* ======================= ประชาสัมพันธ์ =======================
+   settings.pr = {on, ids, loop, at} (สั่งจากหน้าจ่ายยา) · แสดงเต็มจอทีละเรื่อง (รูป + ข้อความ + อ่านออกเสียง)
+   มีการเรียกคิว → หยุดทันที แล้วกลับมาแสดงต่อเมื่อว่าง 6 วิ (เฉพาะโหมดวน หรือรอบเดียวที่ยังไม่จบ) */
+const prImgCache={};let prSess=null,prList=[],prIdx=0,prRun=0,prPaused=false,prLastAt=null,prTimer=null,prSpeaking=false,prClkT=null;
+function prHide(){$('#prov').hidden=true;clearInterval(prClkT);if(prSpeaking){try{speechSynthesis.cancel()}catch(e){}prSpeaking=false}}
+function prPause(){if(!prSess)return;prPaused=true;prRun++;clearTimeout(prTimer);prHide()}
+async function prFetchList(){const r=await (await fetch(PQ.CFG.gasUrl+'?action=pr&_='+Date.now())).json();return r.ok?r.list:[]}
+async function prImgUrl(it){const k=it.id+':'+it.rev;if(k in prImgCache)return prImgCache[k];
+  if(!it.img)return prImgCache[k]=it.imgUrl||'';
+  try{const r=await (await fetch(PQ.CFG.gasUrl+'?action=img&id='+encodeURIComponent(it.id)+'&r='+it.rev)).json();return prImgCache[k]=r.data||r.url||''}catch(e){return ''}}
+async function prSync(st){const pr=st.pr;
+  if(!pr||!pr.on){if(prSess){prSess=null;clearTimeout(prTimer);prRun++;prHide()}prLastAt=pr?pr.at:prLastAt;return}
+  if(pr.at===prLastAt||Store.mode!=='cloud')return;prLastAt=pr.at;
+  if(!pr.loop&&pr.until&&Date.now()>pr.until+60000)return;   /* รอบเดียวที่จบไปแล้ว (เช่น เพิ่งรีเฟรชจอ) ไม่ต้องเล่นซ้ำ */
+  prSess={...pr};prRun++;clearTimeout(prTimer);prPaused=false;prIdx=0;
+  try{const all=await prFetchList();prList=pr.ids.map(id=>all.find(x=>x.id===id)).filter(Boolean)}catch(e){prList=[]}
+  if(!prList.length||!prSess||prSess.at!==pr.at){prSess=null;return}
+  prList.forEach(prImgUrl);   /* โหลดรูปล่วงหน้า */
+  prNext(prRun)}
+async function prNext(run){
+  if(run!==prRun||!prSess)return;
+  if(playing||queue.length){prPaused=true;return}
+  if(prIdx>=prList.length){if(prSess.loop)prIdx=0;else{prSess=null;prHide();return}}
+  const it=prList[prIdx],st=Store.S.settings,url=await prImgUrl(it);if(run!==prRun)return;
+  $('#prHosp').textContent=st.hospital||'';$('#prTxt').textContent=it.text||'';
+  const img=$('#prImg');if(url){img.src=url}else img.removeAttribute('src');$('#prBody').classList.toggle('noimg',!url);
+  $('#prDots').innerHTML=prList.length>1?prList.map((x,i)=>`<i class="${i===prIdx?'on':''}"></i>`).join(''):'';
+  $('#prov').hidden=false;const ck=()=>{const d=new Date();$('#prClk').textContent=PQ.pad(d.getHours())+':'+PQ.pad(d.getMinutes())};ck();clearInterval(prClkT);prClkT=setInterval(ck,10000);
+  const ms=Math.max(5,+it.dur||15)*1000,bar=$('#prProg');bar.style.transition='none';bar.style.width='0';void bar.offsetWidth;bar.style.transition='width '+ms+'ms linear';bar.style.width='100%';
+  const t0=Date.now();
+  if(it.speak&&it.text&&audioOn){prSpeaking=true;await new Promise(r=>setTimeout(r,800));if(run!==prRun)return;await PQ.speak(it.text,st,90000);prSpeaking=false;if(run!==prRun)return}
+  const left=Math.max(1500,ms-(Date.now()-t0));
+  prTimer=setTimeout(()=>{if(run!==prRun)return;prIdx++;prNext(run)},left)}
+/* ประกาศเรียกคิวจบ + ว่าง 6 วิ → กลับมาแสดงต่อ (เรื่องที่ถูกขัดจังหวะ เริ่มใหม่) */
+setInterval(()=>{if(prSess&&prPaused&&!playing&&!queue.length&&Date.now()-lastCallAt>6000){prPaused=false;prRun++;prNext(prRun)}},1000);
+
 async function softRefresh(){
   note('🔄 กำลังรีเฟรชจอแสดงผล…');
-  playGen++;playing=false;nowPlaying=null;queue.length=0;$('#pop').classList.remove('show');
+  playGen++;playing=false;nowPlaying=null;queue.length=0;prLastAt=null;$('#pop').classList.remove('show');
   try{speechSynthesis.cancel();speechSynthesis.resume()}catch(e){}
   marqueeTxt='';prevServing={};
   await Store.resync();

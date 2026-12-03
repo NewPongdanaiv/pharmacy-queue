@@ -3,7 +3,7 @@
  */
 (function () {
   /* เวอร์ชันของโค้ดชุดนี้ — ต้องตรงกับ version.json (เปลี่ยนทั้ง 2 ที่ทุกครั้งที่อัปเดต) */
-  const APP_VER = '29';
+  const APP_VER = '30';
   const CFG = Object.assign({ gasUrl: '', pollMs: 2000 }, window.PHARMQ_CONFIG || {});
   const KEY = 'pharmq_state_v2', PING = 'pharmq_display_ping', AUTH = 'pharmq_auth';
   const LIM = { done: 200, missed: 100, calls: 20, waiting: 300 };
@@ -65,14 +65,14 @@
   const voices = () => ('speechSynthesis' in window ? speechSynthesis.getVoices() : []);
   const thaiVoices = () => voices().filter(x => /^th/i.test(x.lang));
   const pickVoice = name => { const v = voices(); return v.find(x => x.name === name) || v.find(x => /^th/i.test(x.lang) && /natural|premwadee|niwat/i.test(x.name)) || v.find(x => /^th/i.test(x.lang)) || null; };
-  function speak(text, s) {
+  function speak(text, s, maxMs) {
     return new Promise(res => {
       if (!('speechSynthesis' in window)) return res();
       const u = new SpeechSynthesisUtterance(text); u.lang = 'th-TH';
       const v = pickVoice(s.voice); if (v) u.voice = v; u.rate = +s.rate || 0.9;
       let done = false; const fin = () => { if (!done) { done = true; clearTimeout(t); res(); } };
       u.onend = fin; u.onerror = fin;
-      const t = setTimeout(() => { try { speechSynthesis.cancel(); } catch (e) {} fin(); }, 15000);   // เสียงค้าง → ยกเลิก ไม่ให้คิวถัดไปเงียบ
+      const t = setTimeout(() => { try { speechSynthesis.cancel(); } catch (e) {} fin(); }, maxMs || 15000);   // เสียงค้าง → ยกเลิก ไม่ให้คิวถัดไปเงียบ
       speechSynthesis.resume(); speechSynthesis.speak(u);
     });
   }

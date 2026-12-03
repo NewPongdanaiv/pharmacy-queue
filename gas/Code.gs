@@ -9,16 +9,21 @@
  * 3) แอดมินเริ่มต้น (สร้างอัตโนมัติเมื่อยังไม่มีผู้ใช้):  ผู้ใช้ 49388  รหัสผ่าน 1234
  *    → เข้าระบบแล้วเปลี่ยนรหัสผ่าน และเพิ่มผู้ใช้อื่นที่เมนู 👥 ผู้ใช้
  * ลืมรหัสแอดมิน: รันฟังก์ชัน resetAdmin() ใน editor → กลับเป็น 49388 / 1234
+ * ประชาสัมพันธ์ (รูปเก็บใน Google Drive): ครั้งแรกหลังวางโค้ด ให้เลือกฟังก์ชัน setupPR แล้วกด Run → อนุญาตสิทธิ์ Drive
  */
 
 const SEED_USER = '49388', SEED_PASS = '1234', SEED_NAME = 'ผู้ดูแลระบบ';
 const PARTS = ['meta', 'settings', 'waiting', 'serving', 'missed', 'done', 'calls'];
 const TOKEN_TTL = 12 * 3600 * 1000;     // ไม่ได้ใช้งานเกิน 12 ชม. → ต้องเข้าระบบใหม่
 const MAX_FAIL = 8, FAIL_WINDOW = 900;   // ใส่รหัสผิด 8 ครั้งใน 15 นาที → ล็อกชื่อนั้นชั่วคราว
+const PR_MAX = 30;                       // จำนวนเรื่องประชาสัมพันธ์สูงสุด
+const PR_SEED_IMG = 'pr/howto-queue.jpg';   // รูปตัวอย่างในเว็บ (GitHub Pages)
 
 /* ======================= GET: ดึงสถานะคิว (สาธารณะ อ่านอย่างเดียว) ======================= */
 function doGet(e) {
   const p = (e && e.parameter) || {};
+  if (p.action === 'pr') return json_({ ok: true, list: prList_() });
+  if (p.action === 'img') return json_(prImg_(p.id));
   const cache = CacheService.getScriptCache();
   if (p.role === 'display') cache.put('ping', String(Date.now()), 120);
   const snap = getSnap_(cache);
@@ -43,6 +48,9 @@ function doPost(e) {
     case 'users': if (me.role !== 'admin') return json_({ ok: false, error: 'เฉพาะแอดมิน' }); return json_({ ok: true, users: listUsers_() });
     case 'saveUser': if (me.role !== 'admin') return json_({ ok: false, error: 'เฉพาะแอดมิน' }); return json_(saveUser_(me, b));
     case 'deleteUser': if (me.role !== 'admin') return json_({ ok: false, error: 'เฉพาะแอดมิน' }); return json_(deleteUser_(me, b));
+    case 'prSave': if (me.role !== 'admin') return json_({ ok: false, error: 'เฉพาะแอดมิน' }); return json_(prSave_(b));
+    case 'prDelete': if (me.role !== 'admin') return json_({ ok: false, error: 'เฉพาะแอดมิน' }); return json_(prDelete_(b));
+    case 'prOrder': if (me.role !== 'admin') return json_({ ok: false, error: 'เฉพาะแอดมิน' }); return json_(prOrder_(b));
   }
   return json_({ ok: false, error: 'ไม่รู้จักคำสั่ง' });
 }
@@ -229,6 +237,92 @@ function assemble_(all) {
 
 function bytes_(s) { return Utilities.newBlob(s).getBytes().length; }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+/* ======================= ประชาสัมพันธ์ =======================
+   ข้อมูลแต่ละเรื่องเก็บใน Script Properties (pr_<id>) · รูปที่อัปโหลดเก็บใน Google Drive (โฟลเดอร์ของบัญชีนี้)
+   จอทีวีดึงรายการ (GET action=pr) และรูป (GET action=img&id=) โดยไม่ต้องแชร์ไฟล์เป็นสาธารณะ */
+function prIds_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('pr_ids') || 'null'); } catch (x) { return null; } }
+function prList_() {
+  let ids = prIds_();
+  if (ids === null) ids = prSeed_();
+  const all = PropertiesService.getScriptProperties().getProperties();
+  return ids.map(function (id) { try { return JSON.parse(all['pr_' + id]); } catch (x) { return null; } }).filter(Boolean);
+}
+function prSeed_() {
+  const it = { id: 'howto', title: 'ขั้นตอนการรับยา', rev: 1, img: '', imgUrl: PR_SEED_IMG, speak: true, dur: 20,
+    text: 'เมื่อเปิดบัตรที่ห้องบัตร ท่านจะได้รับใบนำทาง กรุณาดึงส่วนท้ายที่เป็นหมายเลขเรียกรับยาเก็บไว้ และรอรับยาตามลำดับ เมื่อถึงคิวจะมีหมายเลขขึ้นที่หน้าจอ' };
+  const props = PropertiesService.getScriptProperties();
+  props.setProperties({ pr_howto: JSON.stringify(it), pr_ids: JSON.stringify(['howto']) });
+  return ['howto'];
+}
+function prFolder_() {
+  const props = PropertiesService.getScriptProperties(), id = props.getProperty('pr_folder');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (x) {} }
+  const f = DriveApp.createFolder('PharmQ ประชาสัมพันธ์ (รูปขึ้นจอทีวี)');
+  props.setProperty('pr_folder', f.getId());
+  return f;
+}
+function prTrash_(fileId) { if (!fileId) return; try { DriveApp.getFileById(fileId).setTrashed(true); } catch (x) {} }
+function prImg_(id) {
+  const raw = PropertiesService.getScriptProperties().getProperty('pr_' + String(id || ''));
+  if (!raw) return { ok: false, error: 'ไม่พบรายการ' };
+  const it = JSON.parse(raw);
+  if (!it.img) return { ok: true, url: it.imgUrl || '' };
+  try { const bl = DriveApp.getFileById(it.img).getBlob(); return { ok: true, data: 'data:' + bl.getContentType() + ';base64,' + Utilities.base64Encode(bl.getBytes()) }; }
+  catch (x) { return { ok: false, error: 'โหลดรูปไม่ได้' }; }
+}
+function prSave_(b) {
+  const x = b.item || {};
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const props = PropertiesService.getScriptProperties();
+    let ids = prIds_(); if (ids === null) ids = prSeed_();
+    const isNew = !x.id || ids.indexOf(x.id) < 0;
+    if (isNew && ids.length >= PR_MAX) return { ok: false, error: 'มีได้สูงสุด ' + PR_MAX + ' เรื่อง' };
+    let it = {};
+    if (!isNew) { try { it = JSON.parse(props.getProperty('pr_' + x.id)) || {}; } catch (e) {} }
+    it.id = isNew ? Utilities.getUuid().slice(0, 8) : x.id;
+    it.title = String(x.title || '').trim().slice(0, 80) || 'ประชาสัมพันธ์';
+    it.text = String(x.text || '').trim().slice(0, 700);
+    it.speak = !!x.speak;
+    it.dur = Math.min(180, Math.max(5, parseInt(x.dur, 10) || 15));
+    it.rev = (it.rev || 0) + 1;
+    if (b.imgData) {                                                     // อัปโหลดรูปใหม่ → เก็บใน Drive แทนรูปเดิม
+      const m = /^data:(image\/[a-z+.-]+);base64,(.+)$/i.exec(String(b.imgData));
+      if (!m) return { ok: false, error: 'ไฟล์รูปไม่ถูกต้อง' };
+      const file = prFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], it.id + '-' + it.rev + (m[1].indexOf('png') > 0 ? '.png' : '.jpg')));
+      prTrash_(it.img); it.img = file.getId(); it.imgUrl = '';
+    } else if (b.removeImg) { prTrash_(it.img); it.img = ''; it.imgUrl = ''; }
+    const js = JSON.stringify(it);
+    if (Utilities.newBlob(js).getBytes().length > 8800) return { ok: false, error: 'ข้อความยาวเกินไป' };
+    props.setProperty('pr_' + it.id, js);
+    if (isNew) { ids.push(it.id); props.setProperty('pr_ids', JSON.stringify(ids)); }
+    return { ok: true, id: it.id, list: prList_() };
+  } finally { lock.releaseLock(); }
+}
+function prDelete_(b) {
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const props = PropertiesService.getScriptProperties();
+    let ids = prIds_() || [];
+    const raw = props.getProperty('pr_' + b.id);
+    if (raw) { try { prTrash_(JSON.parse(raw).img); } catch (x) {} }
+    props.deleteProperty('pr_' + b.id);
+    props.setProperty('pr_ids', JSON.stringify(ids.filter(function (i) { return i !== b.id; })));
+    return { ok: true, list: prList_() };
+  } finally { lock.releaseLock(); }
+}
+function prOrder_(b) {
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const ids = prIds_() || [], want = (b.ids || []).filter(function (i) { return ids.indexOf(i) >= 0; });
+    ids.forEach(function (i) { if (want.indexOf(i) < 0) want.push(i); });
+    PropertiesService.getScriptProperties().setProperty('pr_ids', JSON.stringify(want));
+    return { ok: true, list: prList_() };
+  } finally { lock.releaseLock(); }
+}
+/** รันครั้งเดียวหลังวางโค้ด: ขอสิทธิ์ Google Drive + สร้างโฟลเดอร์เก็บรูปประชาสัมพันธ์ */
+function setupPR() { const f = prFolder_(); prList_(); Logger.log('พร้อมใช้งาน — โฟลเดอร์รูป: ' + f.getUrl()); }
 
 /** ลืมรหัสแอดมิน: รันฟังก์ชันนี้ใน editor → บัญชี 49388 กลับเป็นรหัส 1234 (ผู้ใช้อื่นไม่หาย) */
 function resetAdmin() {
