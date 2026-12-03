@@ -205,8 +205,8 @@ footer{display:flex;align-items:center;background:var(--foot);border-top:1px sol
   </div>
 </div>
 
-<script src="config.js?v=39"></script>
-<script src="common.js?v=39"></script>
+<script src="config.js?v=40"></script>
+<script src="common.js?v=40"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 <script>
 const {Store,esc,buildText,speak,chime,thaiVoices}=PQ;
@@ -287,7 +287,7 @@ async function play(){
 /* ======================= ประชาสัมพันธ์ =======================
    settings.pr = {on, ids, loop, at} (สั่งจากหน้าจ่ายยา) · แสดงเต็มจอทีละเรื่อง (รูป + ข้อความ + อ่านออกเสียง)
    มีการเรียกคิว → หยุดทันที แล้วกลับมาแสดงต่อเมื่อประกาศจบแล้ว 5 วิ (เฉพาะโหมดวน หรือรอบเดียวที่ยังไม่จบ) */
-const prImgCache={};let prEndAt=0,prSess=null,prList=[],prIdx=0,prRun=0,prPaused=false,prLastAt=null,prTimer=null,prSpeaking=false,prClkT=null;
+const prImgCache={};let prRound=1,prEndAt=0,prSess=null,prList=[],prIdx=0,prRun=0,prPaused=false,prLastAt=null,prTimer=null,prSpeaking=false,prClkT=null;
 function prHide(){$('#prov').hidden=true;clearInterval(prClkT);if(prSpeaking){try{speechSynthesis.cancel()}catch(e){}prSpeaking=false}}
 function prPause(){if(!prSess)return;prPaused=true;prRun++;clearTimeout(prTimer);prHide()}
 async function prFetchList(){const r=await (await fetch(PQ.CFG.gasUrl+'?action=pr&_='+Date.now())).json();return r.ok?r.list:[]}
@@ -298,7 +298,7 @@ async function prSync(st){const pr=st.pr;
   if(!pr||!pr.on){if(prSess){prSess=null;clearTimeout(prTimer);prRun++;prHide()}prLastAt=pr?pr.at:prLastAt;return}
   if(pr.at===prLastAt||Store.mode!=='cloud')return;prLastAt=pr.at;
   if(!pr.loop&&pr.until&&Date.now()>pr.until+60000)return;   /* รอบเดียวที่จบไปแล้ว (เช่น เพิ่งรีเฟรชจอ) ไม่ต้องเล่นซ้ำ */
-  prSess={...pr};prRun++;clearTimeout(prTimer);prPaused=false;prIdx=0;
+  prSess={...pr};prRun++;clearTimeout(prTimer);prPaused=false;prIdx=0;prRound=1;
   let list=[],fail=false;try{const all=await prFetchList();list=pr.ids.map(id=>all.find(x=>x.id===id)).filter(Boolean)}catch(e){fail=true}
   if(!prSess||prSess.at!==pr.at)return;           /* มีคำสั่งใหม่ระหว่างโหลด → ทิ้งอันนี้ */
   if(fail){prSess=null;setTimeout(()=>{if(prLastAt===pr.at){prLastAt=null;prSync(Store.S.settings)}},5000);return}   /* เน็ตสะดุด → ลองใหม่ใน 5 วิ */
@@ -308,8 +308,8 @@ async function prSync(st){const pr=st.pr;
 async function prNext(run){
   if(run!==prRun||!prSess)return;
   if(playing||queue.length){prPaused=true;return}
-  if(prIdx>=prList.length){if(!prSess.loop){prSess=null;prHide();return}
-    prIdx=0;try{const all=await prFetchList();if(run!==prRun)return;const l=prSess.ids.map(id=>all.find(x=>x.id===id)).filter(Boolean);if(l.length)prList=l}catch(e){}}   /* วนรอบใหม่ → ดึงรายการล่าสุด (แอดมินแก้ข้อความ/รูประหว่างวน) */
+  if(prIdx>=prList.length){if(!prSess.loop&&prRound>=(+prSess.rounds||1)){prSess=null;prHide();return}   /* ครบจำนวนรอบ → จบ */
+    prIdx=0;prRound++;try{const all=await prFetchList();if(run!==prRun)return;const l=prSess.ids.map(id=>all.find(x=>x.id===id)).filter(Boolean);if(l.length)prList=l}catch(e){}}   /* วนรอบใหม่ → ดึงรายการล่าสุด (แอดมินแก้ข้อความ/รูประหว่างวน) */
   const it=prList[prIdx],st=Store.S.settings,url=await prImgUrl(it);if(run!==prRun)return;
   $('#prHosp').textContent=st.hospital||'';const tx=(it.text||'').replace(/\r/g,'').replace(/\n{3,}/g,'\n\n');const showTx=!url||prSess.text!==false;   /* ไม่แสดงข้อความ → รูปเต็มจอ (ไม่มีรูปก็ยังแสดงข้อความ) */
   $('#prTxt').textContent=showTx?tx:'';$('#prTxt').classList.toggle('multi',tx.includes('\n'));
