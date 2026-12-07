@@ -147,23 +147,23 @@ footer{display:flex;align-items:center;background:var(--foot);border-top:1px sol
   body{overflow:auto}main{grid-template-columns:1fr}
   .hero{min-height:38vh}.waitp{min-height:30vh}.missp{min-height:18vh}
 }
-/* ===== 🎄 ธีมคริสต์มาส: เขียวสน + แดง + ทอง, หิมะตก, ไฟประดับ ===== */
-body[data-theme="xmas"]{--bg:#06190f;--bg2:#0b2a1b;--panel:#0f3522;--panel2:#14402a;--line:rgba(255,255,255,.1);--muted:#a9cdb6;--teal:#f5c451;--teal2:#dc2626;--acc:245,196,81;--acc2:220,38,38;--g1:#5c1010;--g2:#0f4a2a;--hero1:#9b1c1c;--hero2:#4c0b0b;--lbl:#fde68a;--num2:#fef3c7;--foot:#04120a;--mqc:#fef3c7;--credit:#6f9a80;--pop1:#b91c1c;--pop2:#7f1d1d;--pop3:#3b0808;--popt:#fee2e2;--start1:#14532d;--start2:#04140b;--newbg:#b91c1c;--ftagc:#fff7d6;--wt1:rgba(245,196,81,.16);--wt1c:#fde68a}
-body[data-theme="xmas"] header{position:relative;background:linear-gradient(90deg,#7f1d1d,#14532d 55%,rgba(20,83,45,.3));border-bottom:2px solid #f5c451;padding-bottom:2.4vh}
+/* ===== 🎄 ธีมคริสต์มาส (โทนสว่าง): ขาวหิมะ + แดง + เขียวสน + ทอง, หิมะตก, ไฟประดับ ===== */
+body[data-theme="xmas"]{--bg:#f7f2ea;--bg2:#fdf9f3;--panel:#ffffff;--panel2:#ffffff;--line:rgba(20,83,45,.16);--ink:#10301f;--muted:#4d6b58;--teal:#c62828;--teal2:#b91c1c;--acc:198,40,40;--acc2:22,101,52;--g1:#fbe1e1;--g2:#dcefe2;--hero1:#ffffff;--hero2:#fdeaea;--lbl:#166534;--num1:#8b1414;--num2:#c62828;--foot:#14532d;--mqc:#fef3c7;--credit:#a9c4b2;--chip:rgba(22,101,52,.07);--dim:rgba(20,30,40,.18);--bar:rgba(20,30,40,.1);--newbg:#fee2e2;--wt1:rgba(234,179,8,.24);--wt1c:#713f12;--mtc:#be123c;--notec:#9f1239;--missbg:rgba(225,29,72,.07);--shadow:rgba(20,50,30,.1);--stc:#10301f;--stbg:rgba(255,255,255,.85);--pop1:#c62828;--pop2:#991b1b;--pop3:#450a0a;--popt:#fff1f1;--start1:#14532d;--start2:#052e16;--ftagc:#ffffff}
+body[data-theme="xmas"] header{position:relative;background:linear-gradient(90deg,#fbe0e0,#e2f2e7 60%,rgba(255,255,255,.4));border-bottom:2px solid #d4a017;padding-bottom:2.4vh}
 body[data-theme="xmas"] header::after{content:'';position:absolute;left:0;right:0;bottom:-1.3vh;height:2.6vh;min-height:16px;pointer-events:none;z-index:2;
-  background:radial-gradient(ellipse .42vw .62vw at 50% 62%,#ff3b3b 0 92%,transparent 100%) 0.0vw 0/6vw 100% repeat-x,radial-gradient(ellipse .42vw .62vw at 50% 62%,#ffd23f 0 92%,transparent 100%) 1.5vw 0/6vw 100% repeat-x,radial-gradient(ellipse .42vw .62vw at 50% 62%,#3dff7a 0 92%,transparent 100%) 3.0vw 0/6vw 100% repeat-x,radial-gradient(ellipse .42vw .62vw at 50% 62%,#4fc3ff 0 92%,transparent 100%) 4.5vw 0/6vw 100% repeat-x,linear-gradient(transparent 22%,#173d26 22%,#173d26 30%,transparent 30%);
-  filter:drop-shadow(0 0 5px rgba(255,230,150,.85));animation:xlights 1.6s steps(2) infinite}
+  background:radial-gradient(ellipse .42vw .62vw at 50% 62%,#ff3b3b 0 92%,transparent 100%) 0.0vw 0/6vw 100% repeat-x,radial-gradient(ellipse .42vw .62vw at 50% 62%,#ffd23f 0 92%,transparent 100%) 1.5vw 0/6vw 100% repeat-x,radial-gradient(ellipse .42vw .62vw at 50% 62%,#3dff7a 0 92%,transparent 100%) 3.0vw 0/6vw 100% repeat-x,radial-gradient(ellipse .42vw .62vw at 50% 62%,#4fc3ff 0 92%,transparent 100%) 4.5vw 0/6vw 100% repeat-x,linear-gradient(transparent 22%,#2f5d3f 22%,#2f5d3f 30%,transparent 30%);
+  filter:drop-shadow(0 0 3px rgba(255,170,60,.7));animation:xlights 1.6s steps(2) infinite}
 body[data-theme="xmas"] header::before{content:'';position:absolute;left:0;right:0;bottom:-1.3vh;height:2.6vh;min-height:16px;pointer-events:none;z-index:2;
-  background:radial-gradient(ellipse .42vw .62vw at 50% 62%,#4fc3ff 0 92%,transparent 100%) 0.75vw 0/6vw 100% repeat-x,radial-gradient(ellipse .42vw .62vw at 50% 62%,#3dff7a 0 92%,transparent 100%) 2.25vw 0/6vw 100% repeat-x,radial-gradient(ellipse .42vw .62vw at 50% 62%,#ffd23f 0 92%,transparent 100%) 3.75vw 0/6vw 100% repeat-x,radial-gradient(ellipse .42vw .62vw at 50% 62%,#ff3b3b 0 92%,transparent 100%) 5.25vw 0/6vw 100% repeat-x;filter:drop-shadow(0 0 5px rgba(255,230,150,.85));animation:xlights 1.6s steps(2) infinite .8s}
+  background:radial-gradient(ellipse .42vw .62vw at 50% 62%,#4fc3ff 0 92%,transparent 100%) 0.75vw 0/6vw 100% repeat-x,radial-gradient(ellipse .42vw .62vw at 50% 62%,#3dff7a 0 92%,transparent 100%) 2.25vw 0/6vw 100% repeat-x,radial-gradient(ellipse .42vw .62vw at 50% 62%,#ffd23f 0 92%,transparent 100%) 3.75vw 0/6vw 100% repeat-x,radial-gradient(ellipse .42vw .62vw at 50% 62%,#ff3b3b 0 92%,transparent 100%) 5.25vw 0/6vw 100% repeat-x;filter:drop-shadow(0 0 3px rgba(255,170,60,.7));animation:xlights 1.6s steps(2) infinite .8s}
 @keyframes xlights{50%{opacity:.45}}
 body[data-theme="xmas"] .hn h1::before{content:'🎄 '}
 body[data-theme="xmas"] .clock::before{content:'🎅🎁⛄';display:block;font-size:clamp(14px,1.5vw,30px);line-height:1;margin-bottom:.3vh}
 body[data-theme="xmas"] .ftag{background:linear-gradient(90deg,#b91c1c,#dc2626)}
 body[data-theme="xmas"] main,body[data-theme="xmas"] footer{position:relative;z-index:1}
 #xsnow{display:none}
-body[data-theme="xmas"] #xsnow{display:block;position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.75;
-  background-image:radial-gradient(3px 3px at 20px 30px,#fff 50%,transparent 51%),radial-gradient(2px 2px at 80px 120px,#fff 50%,transparent 51%),radial-gradient(4px 4px at 150px 60px,rgba(255,255,255,.9) 50%,transparent 51%),radial-gradient(2px 2px at 210px 180px,#fff 50%,transparent 51%),radial-gradient(3px 3px at 260px 90px,rgba(255,255,255,.8) 50%,transparent 51%),
-    radial-gradient(5px 5px at 60px 220px,rgba(255,255,255,.7) 50%,transparent 51%),radial-gradient(2px 2px at 120px 260px,#fff 50%,transparent 51%),radial-gradient(4px 4px at 190px 240px,rgba(255,255,255,.85) 50%,transparent 51%);
+body[data-theme="xmas"] #xsnow{display:block;position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.6;
+  background-image:radial-gradient(3px 3px at 20px 30px,#a9c3dc 50%,transparent 51%),radial-gradient(2px 2px at 80px 120px,#a9c3dc 50%,transparent 51%),radial-gradient(4px 4px at 150px 60px,rgba(150,180,210,.9) 50%,transparent 51%),radial-gradient(2px 2px at 210px 180px,#a9c3dc 50%,transparent 51%),radial-gradient(3px 3px at 260px 90px,rgba(160,188,214,.8) 50%,transparent 51%),
+    radial-gradient(5px 5px at 60px 220px,rgba(170,196,220,.7) 50%,transparent 51%),radial-gradient(2px 2px at 120px 260px,#a9c3dc 50%,transparent 51%),radial-gradient(4px 4px at 190px 240px,rgba(150,180,210,.85) 50%,transparent 51%);
   background-size:300px 300px;animation:xsnow 22s linear infinite}
 body[data-theme="xmas"] #xsnow::after{content:'';position:absolute;inset:0;background:inherit;background-size:420px 420px;opacity:.6;animation:xsnow2 34s linear infinite}
 @keyframes xsnow{to{background-position:60px 300px,60px 300px,60px 300px,60px 300px,60px 300px,60px 300px,60px 300px,60px 300px}}
@@ -228,8 +228,8 @@ body[data-theme="xmas"] #xsnow::after{content:'';position:absolute;inset:0;backg
   </div>
 </div>
 
-<script src="config.js?v=41"></script>
-<script src="common.js?v=41"></script>
+<script src="config.js?v=42"></script>
+<script src="common.js?v=42"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 <script>
 const {Store,esc,buildText,speak,chime,thaiVoices}=PQ;
