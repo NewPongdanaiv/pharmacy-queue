@@ -3,7 +3,7 @@
  */
 (function () {
   /* เวอร์ชันของโค้ดชุดนี้ — ต้องตรงกับ version.json (เปลี่ยนทั้ง 2 ที่ทุกครั้งที่อัปเดต) */
-  const APP_VER = '40';
+  const APP_VER = '41';
   const CFG = Object.assign({ gasUrl: '', pollMs: 2000 }, window.PHARMQ_CONFIG || {});
   const KEY = 'pharmq_state_v2', PING = 'pharmq_display_ping', AUTH = 'pharmq_auth';
   const LIM = { done: 200, missed: 100, calls: 20, waiting: 300 };
@@ -29,7 +29,7 @@
   }
   /* สถานะช่อง */
   /* ธีมจอแสดงผล [ชื่อ, สีพื้น, สีเน้น, 1=โทนสว่าง] */
-  const THEMES = { teal: ['เขียวน้ำทะเล', '#0b2630', '#2dd4bf'], navy: ['น้ำเงิน', '#0b1733', '#60a5fa'], purple: ['ม่วง', '#1a1033', '#c084fc'], forest: ['เขียวป่า', '#0a2416', '#4ade80'], wine: ['แดงเลือดหมู', '#2a0f17', '#fb7185'], light: ['สว่าง เขียวน้ำทะเล', '#f4f8f9', '#0d9488', 1], sky: ['สว่าง ฟ้า', '#e8f1fc', '#1d4ed8', 1], mint: ['สว่าง มิ้นท์', '#e6f6ef', '#047857', 1], cream: ['สว่าง ครีมอบอุ่น', '#faf3e8', '#c2410c', 1] };
+  const THEMES = { teal: ['เขียวน้ำทะเล', '#0b2630', '#2dd4bf'], navy: ['น้ำเงิน', '#0b1733', '#60a5fa'], purple: ['ม่วง', '#1a1033', '#c084fc'], forest: ['เขียวป่า', '#0a2416', '#4ade80'], wine: ['แดงเลือดหมู', '#2a0f17', '#fb7185'], light: ['สว่าง เขียวน้ำทะเล', '#f4f8f9', '#0d9488', 1], sky: ['สว่าง ฟ้า', '#e8f1fc', '#1d4ed8', 1], mint: ['สว่าง มิ้นท์', '#e6f6ef', '#047857', 1], cream: ['สว่าง ครีมอบอุ่น', '#faf3e8', '#c2410c', 1], xmas: ['🎄 คริสต์มาส', '#0b2a1b', '#dc2626'] };
   const CSTAT = { urgent: { t: 'จ่ายยาด่วน/ฉุกเฉิน', i: '🚨' }, ipd: { t: 'จ่ายยาผู้ป่วยใน', i: '🏥' }, counsel: { t: 'ให้คำปรึกษาด้านยา', i: '💬' } };
   const fresh = seq => ({ date: today(), settings: clone(DEF_SET), waiting: [], serving: {}, missed: [], done: [], doneCount: 0, calls: [], seq: seq || 0 });
   function normalize(s) {
